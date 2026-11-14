@@ -1,0 +1,597 @@
+import { CONFIG } from './config.js';
+import { LEVELS } from './levels.js';
+import { Grid } from './grid.js';
+import { Defender, drawDefenderShape } from './defenders.js';
+import { Enemy } from './enemies.js';
+import { Projectile, Raven } from './projectiles.js';
+import { Resource } from './resources.js';
+import { WaveManager } from './waves.js';
+import { Particles, Background, rand } from './effects.js';
+import { SpriteManager } from './sprites.js';
+import { AudioManager } from './audio.js';
+import { SaveManager } from './storage.js';
+import { UI } from './ui.js';
+
+const W = CONFIG.canvas.width;
+const H = CONFIG.canvas.height;
+
+// =====================================================================
+//  Game: estado general, bucle de actualización y dibujo
+// =====================================================================
+export class Game {
+  constructor(canvas, overlay) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.k = 1; // escala de píxeles (responsive + devicePixelRatio)
+
+    this.save = new SaveManager();
+    this.audio = new AudioManager(this.save.settings);
+    this.sprites = new SpriteManager();
+    this.particles = new Particles();
+    this.bg = new Background();
+    this.ui = new UI(this, overlay);
+
+    this.state = 'menu';
+    this.zone = CONFIG.zones.aldea;
+    this.level = null;
+    this.time = 0;
+    this.hover = null;
+    this.shakeT = 0;
+    this.shakeI = 0;
+  }
+
+  init() {
+    this.sprites.load();
+    this.ui.showMenu();
+    this.audio.playMusic('menu');
+  }
+
+  // ------------------------------------------------------------------
+  //  Ciclo de vida de un nivel
+  // ------------------------------------------------------------------
+  startLevel(level, selection) {
+    this.level = level;
+    this.zone = CONFIG.zones[level.zone];
+    this.grid = new Grid(this.zone.waterLanes || []);
+    this.defenders = [];
+    this.enemies = [];
+    this.projectiles = [];
+    this.embers = [];
+    this.corpses = [];
+    this.texts = [];
+    this.banners = [];
+    this.particles.clear();
+    this.ravens = Array.from({ length: this.grid.rows }, (_, r) => new Raven(r, this));
+    this.laneFlash = new Array(this.grid.rows).fill(0);
+
+    this.emberCount = level.startEmbers ?? CONFIG.economy.startEmbers;
+    this.emberPulse = 0;
+    this.cards = selection.map((type) => ({ type, cooldown: 0, max: CONFIG.defenders[type].cooldown, shake: 0 }));
+    this.selection = [...selection];
+    this.selected = -1;
+    this.tool = null;
+
+    this.waves = new WaveManager(level, this);
+    this.coldEnabled = level.cold !== false;
+    this.coldMult = this.zone.coldMult || 1;
+    this.skyInterval = CONFIG.economy.skyInterval * (this.zone.skyMult || 1);
+    this.skyTimer = CONFIG.economy.skyFirstDelay;
+
+    this.tutorial = [...(level.tutorial || [])];
+    this.message = null;
+    this.boss = null;
+    this.endTimer = null;
+    this.levelTime = 0;
+
+    this.state = 'playing';
+    this.ui.hide();
+    this.banner(`${level.id} · ${level.name}`, 2.2, false);
+    this.audio.playMusic(level.boss ? 'jefe' : 'batalla');
+  }
+
+  restartLevel() {
+    if (this.level) this.startLevel(this.level, this.selection);
+  }
+
+  quitToMap() {
+    this.state = 'map';
+    this.level = null;
+    this.ui.showMap();
+    this.audio.playMusic('menu');
+  }
+
+  togglePause() {
+    if (this.state === 'playing') {
+      this.state = 'paused';
+      this.ui.showPause();
+    } else if (this.state === 'paused') {
+      this.state = 'playing';
+      this.ui.hide();
+    }
+  }
+
+  win() {
+    this.state = 'victory';
+    this.selected = -1; this.tool = null;
+    this.save.complete(this.level.id);
+    const newUnit = this.level.unlock && this.save.unlock(this.level.unlock) ? this.level.unlock : null;
+    const isLast = LEVELS[LEVELS.length - 1].id === this.level.id;
+    this.audio.play('victory');
+    this.ui.showVictory({ newUnit, isLast });
+  }
+
+  lose() {
+    this.state = 'defeat';
+    this.selected = -1; this.tool = null;
+    this.audio.play('defeat');
+    this.addShake(10, 0.5);
+    this.ui.showDefeat();
+  }
+
+  // ------------------------------------------------------------------
+  //  Actualización
+  // ------------------------------------------------------------------
+  update(dt) {
+    this.time += dt;
+    this.bg.update(dt);
+    if (this.shakeT > 0) this.shakeT -= dt;
+    if (this.state === 'playing') this.updatePlaying(dt);
+  }
+
+  updatePlaying(dt) {
+    this.levelTime += dt;
+    if (this.emberPulse > 0) this.emberPulse -= dt;
+
+    // Mensajes de tutorial
+    while (this.tutorial.length && this.tutorial[0].t <= this.levelTime) {
+      this.message = { text: this.tutorial.shift().text, t: 0, dur: 7 };
+    }
+    if (this.message) { this.message.t += dt; if (this.message.t > this.message.dur) this.message = null; }
+    for (const b of this.banners) b.t += dt;
+    this.banners = this.banners.filter((b) => b.t < b.dur);
+
+    // Cartas
+    for (const c of this.cards) {
+      if (c.cooldown > 0) c.cooldown = Math.max(0, c.cooldown - dt);
+      if (c.shake > 0) c.shake -= dt;
+    }
+
+    // Brasas del cielo
+    this.skyTimer -= dt;
+    if (this.skyTimer <= 0) {
+      this.skyTimer = this.skyInterval;
+      const x = rand(this.grid.x + 30, this.grid.right - 30);
+      const y = rand(this.grid.y + 30, this.grid.bottom - 30);
+      this.embers.push(new Resource(x, y, 'sky', CONFIG.economy.skyValue));
+    }
+
+    this.waves.update(dt);
+
+    // Bonus de piedras rúnicas
+    for (const d of this.defenders) d.buffed = !d.dead && d.dealsDamage && this.isBuffed(d);
+
+    for (const d of this.defenders) d.update(dt, this);
+    for (const e of this.enemies) e.update(dt, this);
+    for (const p of this.projectiles) p.update(dt, this);
+    for (const r of this.ravens) r.update(dt, this);
+    for (const em of this.embers) em.update(dt, this);
+    this.particles.update(dt);
+    for (const t of this.texts) { t.life -= dt; t.y -= 32 * dt; }
+    for (const c of this.corpses) c.life -= dt;
+    for (let i = 0; i < this.laneFlash.length; i++) this.laneFlash[i] = Math.max(0, this.laneFlash[i] - dt);
+
+    // Cuervos y salón
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      if (e.x < CONFIG.ravenTriggerX) {
+        const raven = this.ravens[e.lane];
+        if (!raven.used) raven.launch(this);
+      }
+      if (e.x < CONFIG.hallX && !this.ravens[e.lane].flying) { this.lose(); return; }
+    }
+
+    // Limpieza
+    this.defenders = this.defenders.filter((d) => !d.removed);
+    this.enemies = this.enemies.filter((e) => !e.removed);
+    this.projectiles = this.projectiles.filter((p) => !p.dead);
+    this.embers = this.embers.filter((e) => !e.done);
+    this.texts = this.texts.filter((t) => t.life > 0);
+    this.corpses = this.corpses.filter((c) => c.life > 0);
+
+    // Victoria
+    if (this.endTimer === null && this.waves.finished && this.enemies.every((e) => e.dead)) {
+      this.endTimer = 1.8;
+      this.banner('¡El salón resiste!', 1.8, true);
+    }
+    if (this.endTimer !== null) {
+      this.endTimer -= dt;
+      if (this.endTimer <= 0) this.win();
+    }
+  }
+
+  // ------------------------------------------------------------------
+  //  Consultas para las entidades
+  // ------------------------------------------------------------------
+  hasEnemyAhead(lane, x) {
+    return this.enemies.some((e) => !e.dead && e.rising <= 0 && e.lane === lane && e.x > x - 10 && e.x < W - 15);
+  }
+
+  hasFireNear(r, c) {
+    const range = CONFIG.cold.range;
+    return this.defenders.some((d) => d.type === 'hoguera' && !d.dead
+      && Math.abs(d.r - r) <= 1 && Math.abs(d.c - c) <= range);
+  }
+
+  isBuffed(d) {
+    return this.defenders.some((p) => p.type === 'piedra' && !p.dead && p !== d
+      && Math.abs(p.r - d.r) <= 1 && Math.abs(p.c - d.c) <= 1);
+  }
+
+  findBlockingDefender(e) {
+    let best = null;
+    for (let c = 0; c < this.grid.cols; c++) {
+      const d = this.grid.top(e.lane, c);
+      if (!d || d.dead) continue;
+      if (d.x < e.x + 5 && e.x - e.halfW <= d.x + 32) {
+        if (!best || d.x > best.x) best = d;
+      }
+    }
+    return best;
+  }
+
+  findCorpse(x, lane, range) {
+    let best = null, bd = Infinity;
+    for (const c of this.corpses) {
+      const d = Math.hypot(c.x - x, (c.lane - lane) * CONFIG.grid.cell);
+      if (d <= range && d < bd && c.x < W - 20) { best = c; bd = d; }
+    }
+    return best;
+  }
+
+  resolveLane(lane, type) {
+    const water = !!CONFIG.enemies[type]?.water;
+    const all = [...Array(this.grid.rows).keys()];
+    const valid = all.filter((r) => this.grid.isWater(r) === water);
+    const pool = valid.length ? valid : all;
+    if (typeof lane === 'number' && pool.includes(lane)) return lane;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  // ------------------------------------------------------------------
+  //  Acciones
+  // ------------------------------------------------------------------
+  spawnEnemy(type, lane, x = CONFIG.spawnX + rand(0, 30)) {
+    const e = new Enemy(type, lane, x, this);
+    this.enemies.push(e);
+    if (e.isBoss) {
+      this.boss = e;
+      this.audio.play('bossRoar');
+      this.banner('¡El Gigante de hielo despierta!', 2.5, true);
+      this.addShake(6, 0.6);
+    }
+    return e;
+  }
+
+  spawnEmber(x, y, source, value) {
+    this.embers.push(new Resource(x, y, source, value));
+  }
+
+  addEmbers(v) {
+    this.emberCount += v;
+    this.emberPulse = 0.3;
+  }
+
+  fireProjectile(d) {
+    const cfg = d.cfg;
+    const p = new Projectile(cfg.projectile, d.x + 28, d.drawY - 8, d.r, cfg.damage * d.damageMult, {
+      slow: cfg.slow, slowDuration: cfg.slowDuration, buffed: d.buffed,
+    });
+    this.projectiles.push(p);
+    this.audio.play(CONFIG.projectiles[cfg.projectile].sfx);
+  }
+
+  explode(d) {
+    const cfg = d.cfg, g = this.grid, cell = g.cell;
+    const xMin = g.x + (d.c - cfg.radius) * cell;
+    const xMax = g.x + (d.c + cfg.radius + 1) * cell;
+    for (const e of this.enemies) {
+      if (e.dead || Math.abs(e.lane - d.r) > cfg.radius) continue;
+      if (e.x + e.halfW >= xMin && e.x - e.halfW <= xMax) e.takeDamage(cfg.damage * d.damageMult, this);
+    }
+    this.particles.explosion(d.x, d.y);
+    this.addShake(12, 0.45);
+    this.audio.play('explosion');
+    g.remove(d);
+    d.dead = true;
+    d.removed = true;
+  }
+
+  killDefender(d, quiet = false) {
+    if (d.dead) return;
+    d.dead = true;
+    d.deathTime = 0;
+    this.grid.remove(d);
+    if (!quiet) {
+      if (d.type === 'muro') this.particles.splinters(d.x, d.y, '#8a6a4a', 16);
+      else this.particles.dust(d.x, d.y + 20, 12);
+    }
+    // Si se hunde un drakkar, cae lo que llevaba encima
+    if (d.cfg.kind === 'platform') {
+      const unit = this.grid.cells[d.r][d.c].unit;
+      if (unit) this.killDefender(unit, quiet);
+    }
+  }
+
+  killEnemy(e) {
+    if (e.dead) return;
+    e.dead = true;
+    e.deathTime = 0;
+    this.particles.dust(e.x, e.y + 20, 10, '#cfd8e0');
+    if (e.cfg.corpse) {
+      this.corpses.push({ x: e.x, lane: e.lane, life: CONFIG.combat.corpseLifetime });
+      this.audio.play('draugrDeath');
+    }
+    if (e.isBoss) {
+      for (let i = 0; i < 4; i++) this.particles.explosion(e.x + rand(-50, 50), e.y - rand(0, 160));
+      this.particles.iceWave(e.x - 120, e.x + 120, e.y - 60);
+      this.addShake(16, 1);
+      this.banner('¡El Gigante de hielo ha caído!', 2.5, true);
+    }
+  }
+
+  resurrect(corpse, witch) {
+    this.corpses = this.corpses.filter((c) => c !== corpse);
+    const e = new Enemy('draugr', corpse.lane, corpse.x, this);
+    e.rising = 1;
+    this.enemies.push(e);
+    this.particles.souls(corpse.x, this.grid.laneY(corpse.lane));
+    // Rastro verde desde la bruja
+    const wy = this.grid.laneY(witch.lane) - 40;
+    const ty = this.grid.laneY(corpse.lane);
+    for (let i = 0; i <= 12; i++) {
+      const k = i / 12;
+      this.particles.add({ x: witch.x - 28 + (corpse.x - witch.x + 28) * k, y: wy + (ty - wy) * k, vx: 0, vy: -20,
+        life: 0.6 + k * 0.3, size: 3, size2: 0.5, color: '#7dff9a', glow: true });
+    }
+  }
+
+  freezeRandomLane() {
+    const lanes = [...new Set(this.defenders.filter((d) => !d.dead && !d.cfg.coldImmune).map((d) => d.r))];
+    const lane = lanes.length ? lanes[Math.floor(Math.random() * lanes.length)] : Math.floor(Math.random() * this.grid.rows);
+    for (const d of this.defenders) {
+      if (d.dead || d.r !== lane || d.cfg.coldImmune || d.charging) continue;
+      d.frost = 100;
+      d.frozen = true;
+    }
+    this.laneFlash[lane] = 1;
+    this.particles.iceWave(this.grid.x, this.grid.right, this.grid.laneY(lane));
+    this.addShake(8, 0.4);
+    this.audio.play('freeze');
+    this.banner('¡Aliento helado!', 1.4, false);
+  }
+
+  bossSummon(boss) {
+    const lanes = [...Array(this.grid.rows).keys()].sort(() => Math.random() - 0.5).slice(0, boss.cfg.summonCount);
+    for (const lane of lanes) {
+      const x = Math.min(boss.x + 70, W - 30);
+      const e = this.spawnEnemy(boss.cfg.summonType, lane, x);
+      e.rising = 0.8;
+      this.particles.souls(x, this.grid.laneY(lane));
+    }
+    this.audio.play('bossRoar');
+    this.addShake(5, 0.3);
+  }
+
+  bossEnrage() {
+    this.banner('¡El Gigante de hielo entra en furia!', 2.5, true);
+    this.addShake(12, 0.8);
+    this.audio.play('bossRoar');
+  }
+
+  hornCall() {
+    this.banner('¡Suena el cuerno de guerra!', 3.5, true, '#ffb347');
+    this.audio.play('horn');
+    this.addShake(4, 0.8);
+  }
+
+  banner(text, dur = 2, big = false, color = '#fff1c4') {
+    this.banners.push({ text, t: 0, dur, big, color });
+  }
+
+  addShake(intensity, dur) {
+    if (!this.save.settings.shake) return;
+    this.shakeI = Math.max(this.shakeT > 0 ? this.shakeI : 0, intensity);
+    this.shakeT = Math.max(this.shakeT, dur);
+  }
+
+  floatText(x, y, text, color = '#fff') {
+    if (!this.save.settings.damageNumbers) return;
+    this.texts.push({ x, y, text: String(text), color, life: 0.8 });
+  }
+
+  // ------------------------------------------------------------------
+  //  Entrada
+  // ------------------------------------------------------------------
+  pointerDown(x, y, button = 0) {
+    if (this.state !== 'playing') return;
+    if (button === 2) { this.selected = -1; this.tool = null; return; }
+
+    // 1) Brasas (prioridad: se recogen en cualquier parte)
+    for (let i = this.embers.length - 1; i >= 0; i--) {
+      if (this.embers[i].hit(x, y)) { this.embers[i].collect(this); return; }
+    }
+    // 2) Interfaz
+    const hit = this.ui.hud.hit(x, y, this);
+    if (hit) {
+      if (hit.kind === 'card') {
+        const c = this.cards[hit.index];
+        const cfg = CONFIG.defenders[c.type];
+        if (c.cooldown > 0 || this.emberCount < cfg.cost) { c.shake = 0.3; return; }
+        this.tool = null;
+        this.selected = this.selected === hit.index ? -1 : hit.index;
+        this.audio.play('click');
+      } else if (hit.kind === 'axe') {
+        this.selected = -1;
+        this.tool = this.tool === 'axe' ? null : 'axe';
+        this.audio.play('click');
+      } else if (hit.kind === 'pause') {
+        this.togglePause();
+      }
+      return;
+    }
+    // 3) Tablero
+    const cell = this.grid.cellAt(x, y);
+    if (!cell) { this.selected = -1; this.tool = null; return; }
+    if (this.tool === 'axe') {
+      const d = this.grid.top(cell.r, cell.c);
+      if (d) {
+        this.killDefender(d);
+        this.particles.splinters(d.x, d.y, '#9a6b3f', 8);
+        this.audio.play('axe');
+      }
+      this.tool = null;
+      return;
+    }
+    if (this.selected >= 0) this.tryPlace(cell.r, cell.c);
+  }
+
+  tryPlace(r, c) {
+    const card = this.cards[this.selected];
+    const cfg = CONFIG.defenders[card.type];
+    if (card.cooldown > 0 || this.emberCount < cfg.cost) { card.shake = 0.3; this.selected = -1; return; }
+    if (!this.grid.canPlace(card.type, r, c)) {
+      if (this.grid.isWater(r) && cfg.kind !== 'platform' && !this.grid.cells[r][c].platform) {
+        this.banner('En el agua necesitas un Drakkar', 1.6, false);
+      }
+      return;
+    }
+    const d = new Defender(card.type, r, c, this);
+    d.onPlatform = this.grid.isWater(r) && cfg.kind !== 'platform';
+    this.grid.place(d);
+    this.defenders.push(d);
+    this.emberCount -= cfg.cost;
+    card.cooldown = card.max;
+    this.selected = -1;
+    this.particles.dust(d.x, d.y + 30, 8);
+    this.audio.play('place');
+  }
+
+  pointerMove(x, y) {
+    this.hover = { x, y };
+  }
+
+  // ------------------------------------------------------------------
+  //  Dibujo
+  // ------------------------------------------------------------------
+  render() {
+    const ctx = this.ctx;
+    ctx.setTransform(this.k, 0, 0, this.k, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    if (this.shakeT > 0) {
+      const s = this.shakeI * Math.min(1, this.shakeT * 3);
+      ctx.translate(rand(-s, s), rand(-s, s));
+    }
+    const inBattle = this.level && ['playing', 'paused', 'victory', 'defeat'].includes(this.state);
+    if (inBattle) this.renderBattle(ctx);
+    else this.bg.drawMenu(ctx, CONFIG.zones[this.ui.menuZone || 'aldea']);
+    ctx.restore();
+  }
+
+  renderBattle(ctx) {
+    const g = this.grid, zone = this.zone, t = this.time;
+    this.bg.drawSky(ctx, zone, g.y);
+    this.bg.drawAurora(ctx, g.y);
+    this.bg.drawMountains(ctx, zone, g.y - 6);
+    if (zone.trees) this.bg.drawTrees(ctx, g.y - 6);
+    g.drawGround(ctx, zone, t);
+    g.drawHall(ctx, t);
+
+    // Restos de draugr (pueden resucitar)
+    for (const c of this.corpses) {
+      const y = g.laneY(c.lane) + 28;
+      ctx.globalAlpha = Math.min(1, c.life / 3) * 0.8;
+      ctx.fillStyle = '#c9c4b0';
+      ctx.beginPath(); ctx.ellipse(c.x, y, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#efe9d8';
+      ctx.beginPath(); ctx.arc(c.x - 8, y - 4, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(c.x - 2, y - 3, 14, 3);
+      ctx.globalAlpha = 1;
+    }
+
+    // Destello de carril congelado
+    for (let r = 0; r < g.rows; r++) {
+      if (this.laneFlash[r] <= 0) continue;
+      ctx.fillStyle = `rgba(190,235,255,${this.laneFlash[r] * 0.45})`;
+      ctx.fillRect(g.x, g.y + r * g.cell, g.cols * g.cell, g.cell);
+    }
+
+    // Cuervos posados
+    for (const r of this.ravens) if (!r.flying) r.draw(ctx, this);
+
+    // Vista previa de colocación
+    this.drawPlacementPreview(ctx);
+
+    // Carril a carril: plataformas, defensores y enemigos
+    for (let r = 0; r < g.rows; r++) {
+      for (const d of this.defenders) if (d.r === r && d.cfg.kind === 'platform') d.draw(ctx, this);
+      for (const d of this.defenders) if (d.r === r && d.cfg.kind !== 'platform') d.draw(ctx, this);
+      const lane = this.enemies.filter((e) => e.lane === r).sort((a, b) => b.x - a.x);
+      for (const e of lane) e.draw(ctx, this);
+    }
+
+    for (const p of this.projectiles) p.draw(ctx, this);
+    this.particles.draw(ctx);
+    this.bg.drawFog(ctx, zone.fog);
+    if (zone.darkness) {
+      ctx.fillStyle = `rgba(5,10,25,${zone.darkness})`;
+      ctx.fillRect(0, g.y - 10, W, H);
+    }
+    for (const r of this.ravens) if (r.flying) r.draw(ctx, this);
+    for (const e of this.embers) e.draw(ctx, this);
+
+    // Números de daño
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 18px Cinzel, serif';
+    for (const tx of this.texts) {
+      ctx.globalAlpha = Math.min(1, tx.life * 2);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(20,20,30,0.8)';
+      ctx.strokeText(tx.text, tx.x, tx.y);
+      ctx.fillStyle = tx.color;
+      ctx.fillText(tx.text, tx.x, tx.y);
+    }
+    ctx.globalAlpha = 1;
+
+    this.bg.drawSnow(ctx, 0.75);
+    this.ui.hud.draw(ctx, this);
+  }
+
+  drawPlacementPreview(ctx) {
+    if (!this.hover || this.state !== 'playing') return;
+    const cell = this.grid.cellAt(this.hover.x, this.hover.y);
+    if (!cell) return;
+    const g = this.grid;
+    const cx = g.colX(cell.c), cy = g.laneY(cell.r);
+    if (this.tool === 'axe') {
+      const d = g.top(cell.r, cell.c);
+      if (d) {
+        ctx.fillStyle = 'rgba(255,80,60,0.25)';
+        ctx.fillRect(cx - 50, cy - 50, 100, 100);
+      }
+      return;
+    }
+    if (this.selected < 0) return;
+    const type = this.cards[this.selected].type;
+    const ok = g.canPlace(type, cell.r, cell.c);
+    ctx.fillStyle = ok ? 'rgba(255,230,140,0.22)' : 'rgba(255,80,60,0.22)';
+    ctx.fillRect(cx - 50, cy - 50, 100, 100);
+    if (ok) {
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      const yy = g.isWater(cell.r) && CONFIG.defenders[type].kind !== 'platform' ? cy - 14 : cy;
+      if (!this.sprites.draw(ctx, type, 'idle', this.time, cx, yy, 120)) drawDefenderShape(ctx, type, cx, yy, this.time, {});
+      ctx.restore();
+    }
+  }
+}
