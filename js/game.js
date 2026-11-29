@@ -177,7 +177,10 @@ export class Game {
     this.waves.update(dt);
 
     // Bonus de piedras rúnicas
-    for (const d of this.defenders) d.buffed = !d.dead && d.dealsDamage && this.isBuffed(d);
+    for (const d of this.defenders) {
+      d.buffBonus = !d.dead && d.dealsDamage ? this.runeBonus(d) : 0;
+      d.buffed = d.buffBonus > 0;
+    }
 
     for (const d of this.defenders) d.update(dt, this);
     for (const e of this.enemies) e.update(dt, this);
@@ -226,14 +229,18 @@ export class Game {
   }
 
   hasFireNear(r, c) {
-    const range = CONFIG.cold.range;
     return this.defenders.some((d) => d.type === 'hoguera' && !d.dead
-      && Math.abs(d.r - r) <= 1 && Math.abs(d.c - c) <= range);
+      && Math.abs(d.r - r) <= 1 && Math.abs(d.c - c) <= (d.stat('heatRange') || CONFIG.cold.range));
   }
 
-  isBuffed(d) {
-    return this.defenders.some((p) => p.type === 'piedra' && !p.dead && p !== d
-      && Math.abs(p.r - d.r) <= 1 && Math.abs(p.c - d.c) <= 1);
+  /** Mayor bonus de daño de las piedras rúnicas vecinas (no se acumulan). */
+  runeBonus(d) {
+    let best = 0;
+    for (const p of this.defenders) {
+      if (p.type !== 'piedra' || p.dead || p === d) continue;
+      if (Math.abs(p.r - d.r) <= 1 && Math.abs(p.c - d.c) <= 1) best = Math.max(best, p.stat('damageBonus'));
+    }
+    return best;
   }
 
   findBlockingDefender(e) {
@@ -291,12 +298,13 @@ export class Game {
   }
 
   fireProjectile(d) {
-    const cfg = d.cfg;
-    const p = new Projectile(cfg.projectile, d.x + 28, d.drawY - 8, d.r, cfg.damage * d.damageMult, {
-      slow: cfg.slow, slowDuration: cfg.slowDuration, buffed: d.buffed,
+    const type = d.stat('projectile');
+    const p = new Projectile(type, d.x + 28, d.drawY - 8, d.r, d.stat('damage') * d.damageMult, {
+      slow: d.stat('slow'), slowDuration: d.stat('slowDuration'), buffed: d.buffed,
+      pierce: d.stat('pierce'), splash: d.stat('splash'), elite: d.level > 1,
     });
     this.projectiles.push(p);
-    this.audio.play(CONFIG.projectiles[cfg.projectile].sfx);
+    this.audio.play(CONFIG.projectiles[type].sfx);
   }
 
   explode(d) {
@@ -413,9 +421,9 @@ export class Game {
     this.shakeT = Math.max(this.shakeT, dur);
   }
 
-  floatText(x, y, text, color = '#fff') {
-    if (!this.save.settings.damageNumbers) return;
-    this.texts.push({ x, y, text: String(text), color, life: 0.8 });
+  floatText(x, y, text, color = '#fff', important = false) {
+    if (!important && !this.save.settings.damageNumbers) return;
+    this.texts.push({ x, y, text: String(text), color, life: important ? 1.6 : 0.8, big: important });
   }
 
   // ------------------------------------------------------------------
@@ -470,6 +478,25 @@ export class Game {
     const card = this.cards[this.selected];
     const cfg = CONFIG.defenders[card.type];
     if (card.cooldown > 0 || this.emberCount < cfg.cost) { card.shake = 0.3; this.selected = -1; return; }
+    // Misma carta sobre un defensor igual: lo mejora
+    const target = this.upgradeTarget(card.type, r, c);
+    if (target) {
+      target.upgrade(this);
+      this.emberCount -= cfg.cost;
+      card.cooldown = card.max;
+      this.selected = -1;
+      this.particles.embers(target.x, target.y);
+      this.particles.souls(target.x, target.y);
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        this.particles.add({ x: target.x, y: target.y, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140, drag: 3,
+          life: 0.6, size: 4, size2: 0.5, color: '#ffd24a', glow: true });
+      }
+      this.floatText(target.x, target.y - 60, `¡${target.displayName}!`, '#ffd24a', true);
+      this.audio.play('upgrade');
+      this.audio.play('place');
+      return;
+    }
     if (!this.grid.canPlace(card.type, r, c)) {
       if (this.grid.isWater(r) && cfg.kind !== 'platform' && !this.grid.cells[r][c].platform) {
         this.banner('En el agua necesitas un Drakkar', 1.6, false);
@@ -478,6 +505,7 @@ export class Game {
     }
     const d = new Defender(card.type, r, c, this);
     d.onPlatform = this.grid.isWater(r) && cfg.kind !== 'platform';
+    if (d.onPlatform) d.platform = this.grid.cells[r][c].platform;
     this.grid.place(d);
     this.defenders.push(d);
     this.emberCount -= cfg.cost;
@@ -485,6 +513,13 @@ export class Game {
     this.selected = -1;
     this.particles.dust(d.x, d.y + 30, 8);
     this.audio.play('place');
+  }
+
+  /** Defensor de la casilla que se mejoraría con esta carta (o null). */
+  upgradeTarget(type, r, c) {
+    const k = this.grid.cells[r][c];
+    const d = CONFIG.defenders[type].kind === 'platform' ? k.platform : k.unit;
+    return d && d.type === type && d.canUpgrade ? d : null;
   }
 
   pointerMove(x, y) {
@@ -540,9 +575,6 @@ export class Game {
     // Cuervos posados
     for (const r of this.ravens) if (!r.flying) r.draw(ctx, this);
 
-    // Vista previa de colocación
-    this.drawPlacementPreview(ctx);
-
     // Carril a carril: plataformas, defensores y enemigos
     for (let r = 0; r < g.rows; r++) {
       for (const d of this.defenders) if (d.r === r && d.cfg.kind === 'platform') d.draw(ctx, this);
@@ -550,6 +582,9 @@ export class Game {
       const lane = this.enemies.filter((e) => e.lane === r).sort((a, b) => b.x - a.x);
       for (const e of lane) e.draw(ctx, this);
     }
+
+    // Vista previa de colocación / mejora (encima de las unidades)
+    this.drawPlacementPreview(ctx);
 
     for (const p of this.projectiles) p.draw(ctx, this);
     this.particles.draw(ctx);
@@ -566,6 +601,7 @@ export class Game {
     ctx.font = 'bold 18px Cinzel, serif';
     for (const tx of this.texts) {
       ctx.globalAlpha = Math.min(1, tx.life * 2);
+      ctx.font = tx.big ? "26px 'Pirata One', serif" : 'bold 18px Cinzel, serif';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(20,20,30,0.8)';
       ctx.strokeText(tx.text, tx.x, tx.y);
@@ -594,6 +630,21 @@ export class Game {
     }
     if (this.selected < 0) return;
     const type = this.cards[this.selected].type;
+    const up = this.upgradeTarget(type, cell.r, cell.c);
+    if (up) {
+      const p = 0.5 + Math.sin(this.time * 6) * 0.25;
+      ctx.fillStyle = `rgba(255,210,80,${0.08 + p * 0.12})`;
+      ctx.fillRect(cx - 50, cy - 50, 100, 100);
+      ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 3;
+      ctx.strokeRect(cx - 48, cy - 48, 96, 96);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 15px Cinzel, serif';
+      ctx.lineWidth = 4; ctx.strokeStyle = '#2a1a12';
+      ctx.strokeText('▲ MEJORAR', cx, cy + 44);
+      ctx.fillStyle = '#ffe07a';
+      ctx.fillText('▲ MEJORAR', cx, cy + 44);
+      return;
+    }
     const ok = g.canPlace(type, cell.r, cell.c);
     ctx.fillStyle = ok ? 'rgba(255,230,140,0.22)' : 'rgba(255,80,60,0.22)';
     ctx.fillRect(cx - 50, cy - 50, 100, 100);

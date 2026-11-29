@@ -95,6 +95,7 @@ function flame(ctx, x, y, w, h, sway, color) {
 
 export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
   const foot = y + 36;
+  const elite = (st.level || 1) > 1;
   switch (type) {
     // ---------------------------------------------------------- HOGUERA
     case 'hoguera': {
@@ -103,8 +104,8 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const glow = ctx.createRadialGradient(x, y, 4, x, y, 62);
-      glow.addColorStop(0, 'rgba(255,170,60,0.45)');
-      glow.addColorStop(1, 'rgba(255,120,30,0)');
+      glow.addColorStop(0, elite ? 'rgba(90,170,255,0.55)' : 'rgba(255,170,60,0.45)');
+      glow.addColorStop(1, elite ? 'rgba(60,120,255,0)' : 'rgba(255,120,30,0)');
       ctx.fillStyle = glow;
       ctx.beginPath(); ctx.arc(x, y, 62, 0, TAU); ctx.fill();
       ctx.restore();
@@ -123,11 +124,12 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
       const bob = Math.sin(t * 9) * 3, sway = Math.sin(t * 6) * 5;
       const h = 66 + bob + (st.attack ? 10 : 0);
       const restore = squash(ctx, x, y + 24, 1 + Math.sin(t * 9) * 0.03, 1 - Math.sin(t * 9) * 0.03);
-      flame(ctx, x, y + 24, 27, h, sway, '#ff7a1c');
+      const fc = elite ? ['#2f7cf0', '#5fb0ff', '#bfe6ff', '#ffffff'] : ['#ff7a1c', '#ffa53a', '#ffe07a', '#fffbe0'];
+      flame(ctx, x, y + 24, elite ? 31 : 27, elite ? h * 1.12 : h, sway, fc[0]);
       ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke();
-      flame(ctx, x, y + 22, 21, h * 0.84, sway * 0.8, '#ffa53a');
-      flame(ctx, x + 1, y + 20, 13, h * 0.6, sway * 0.6, '#ffe07a');
-      flame(ctx, x + 2, y + 18, 6, h * 0.35, sway * 0.4, '#fffbe0');
+      flame(ctx, x, y + 22, 21, h * 0.84, sway * 0.8, fc[1]);
+      flame(ctx, x + 1, y + 20, 13, h * 0.6, sway * 0.6, fc[2]);
+      flame(ctx, x + 2, y + 18, 6, h * 0.35, sway * 0.4, fc[3]);
       // Cara
       eye(ctx, x - 9, y - 2, 5.5, { lookX: 0.4, lookY: -0.2, lw: 2 });
       eye(ctx, x + 9, y - 2, 5.5, { lookX: 0.4, lookY: -0.2, lw: 2 });
@@ -149,7 +151,7 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
       const b = Math.sin(t * 3) * 0.025;
       const restore = squash(ctx, x, foot, 1 - b, 1 + b);
       chibiViking(ctx, x - 6, y + 2, {
-        tunic: '#5f8f3a', beard: '#d98a3a', cloak: '#9a4a2a',
+        tunic: elite ? '#2e6aa8' : '#5f8f3a', beard: elite ? '#f0dc9a' : '#d98a3a', cloak: elite ? '#e0b43a' : '#9a4a2a', helm: elite ? '#e8c050' : undefined,
         behind: () => {
           rrect(ctx, x - 30, y - 12, 11, 30, 4, '#7a4a28', { lw: 2.5 });
           for (let i = 0; i < 3; i++) stroke2(ctx, (c) => { c.moveTo(x - 27 + i * 3, y - 12); c.lineTo(x - 29 + i * 3, y - 22); }, '#f0f0f0', 2);
@@ -157,7 +159,7 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
       });
       // Arco
       const pull = st.attack ? 2 : 10;
-      stroke2(ctx, (c) => c.arc(x + 8, y + 2, 28, -1.2, 1.2), '#a0602e', 5);
+      stroke2(ctx, (c) => c.arc(x + 8, y + 2, 28, -1.2, 1.2), elite ? '#e0b43a' : '#a0602e', 5);
       const sx = x + 8 + Math.cos(1.2) * 28, ty = y + 2 - Math.sin(1.2) * 28, by = y + 2 + Math.sin(1.2) * 28;
       ctx.strokeStyle = '#f5f0e0'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(sx, ty); ctx.lineTo(x + 8 + pull - 10, y + 2); ctx.lineTo(sx, by); ctx.stroke();
@@ -183,12 +185,12 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
       const R = 38;
       ctx.beginPath(); ctx.ellipse(x, y + 2, R, R + 2, 0, 0, TAU);
       const g = ctx.createRadialGradient(x - 14, y - 16, 4, x, y, R * 1.2);
-      g.addColorStop(0, '#e0a868'); g.addColorStop(0.6, '#b97a3e'); g.addColorStop(1, '#7a4a22');
+      if (elite) { g.addColorStop(0, '#eef2f6'); g.addColorStop(0.6, '#a8b4c0'); g.addColorStop(1, '#5c6874'); } else { g.addColorStop(0, '#e0a868'); g.addColorStop(0.6, '#b97a3e'); g.addColorStop(1, '#7a4a22'); }
       ctx.fillStyle = g; ctx.fill();
       // Cuartos pintados
       ctx.save();
       ctx.clip();
-      ctx.fillStyle = 'rgba(196,52,42,0.85)';
+      ctx.fillStyle = elite ? 'rgba(40,70,130,0.8)' : 'rgba(196,52,42,0.85)';
       ctx.beginPath(); ctx.moveTo(x, y + 2); ctx.arc(x, y + 2, R + 3, -Math.PI / 2, 0); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(x, y + 2); ctx.arc(x, y + 2, R + 3, Math.PI / 2, Math.PI); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = 'rgba(80,40,15,0.35)'; ctx.lineWidth = 1.5;
@@ -196,8 +198,9 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
       ctx.restore();
       // Borde de hierro
       ctx.beginPath(); ctx.ellipse(x, y + 2, R, R + 2, 0, 0, TAU);
-      ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.stroke();
-      ctx.strokeStyle = '#a8b2bc'; ctx.lineWidth = 5; ctx.stroke();
+      ctx.strokeStyle = INK; ctx.lineWidth = elite ? 11 : 9; ctx.stroke();
+      ctx.strokeStyle = elite ? '#e0b43a' : '#a8b2bc'; ctx.lineWidth = elite ? 7 : 5; ctx.stroke();
+      if (elite) for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; ball(ctx, x + Math.cos(a) * 38, y + 2 + Math.sin(a) * 40, 3.5, 3.5, '#c8d0d8', { lw: 1.5, hl: false }); }
       highlight(ctx, x - 16, y - 20, 12, 6, 0.35);
       // Umbo
       ball(ctx, x, y + 20, 9, 8, '#b8c2cc', { lw: 2.5 });
@@ -234,7 +237,7 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
       const b = Math.sin(t * 3 + 1) * 0.025;
       const restore = squash(ctx, x, foot, 1 - b, 1 + b);
       chibiViking(ctx, x - 4, y + 2, {
-        tunic: '#b5432a', beard: '#e8682a', helm: '#8f9aa6',
+        tunic: elite ? '#3a2e3e' : '#b5432a', beard: elite ? '#c4342a' : '#e8682a', helm: elite ? '#4a505c' : '#8f9aa6', cloak: elite ? '#7a7f8a' : undefined,
         behind: () => {
           // Hacha de repuesto a la espalda
           ctx.save(); ctx.translate(x - 22, y + 4); ctx.rotate(-0.4);
@@ -250,7 +253,7 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
       stroke2(ctx, (c) => { c.moveTo(0, 4); c.lineTo(0, -36); }, '#8a5530', 4);
       blob(ctx, (c) => {
         c.moveTo(-1, -38); c.quadraticCurveTo(20, -42, 19, -20); c.quadraticCurveTo(10, -24, -1, -24); c.closePath();
-      }, '#d0d8e0', { y0: -42, y1: -20, lw: 2.5 });
+      }, elite ? '#ff8a6a' : '#d0d8e0', { y0: -42, y1: -20, lw: 2.5 });
       highlight(ctx, 9, -33, 5, 2, 0.7, 0);
       ctx.restore();
       ball(ctx, x + 16, y + 2, 6.5, 6.5, '#f2c29a', { lw: 2.5, hl: false });
@@ -270,14 +273,14 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
         c.quadraticCurveTo(x, y + 40, x + 26, y + 36);
         c.quadraticCurveTo(x + 30, y + 20, x + 10, y - 18);
         c.closePath();
-      }, '#6a4fb0', { y0: y - 18, y1: y + 38 });
+      }, elite ? '#d8ecff' : '#6a4fb0', { y0: y - 18, y1: y + 38 });
       blob(ctx, (c) => {
         c.moveTo(x - 4, y - 10); c.lineTo(x - 10, y + 37); c.lineTo(x + 10, y + 37); c.lineTo(x + 4, y - 10); c.closePath();
-      }, '#9b84dd', { y0: y - 10, y1: y + 37, lw: 2 });
+      }, elite ? '#6ab8ff' : '#9b84dd', { y0: y - 10, y1: y + 37, lw: 2 });
       // Collar de cuentas
       for (let i = -3; i <= 3; i++) ball(ctx, x + i * 5, y - 8 + Math.abs(i) * -1.2, 2.6, 2.6, '#e0b43a', { lw: 1.2, hl: false });
       // Capucha y cara
-      ball(ctx, x, y - 22, 22, 21, '#4b3590');
+      ball(ctx, x, y - 22, 22, 21, elite ? '#9fd0f5' : '#4b3590');
       ball(ctx, x + 3, y - 19, 14, 14, '#f4dcc4', { hl: false });
       // Flequillo
       blob(ctx, (c) => { c.moveTo(x - 11, y - 26); c.quadraticCurveTo(x + 3, y - 36, x + 16, y - 24); c.quadraticCurveTo(x + 4, y - 28, x - 11, y - 26); }, '#f0e2b0', { y0: y - 34, y1: y - 24, lw: 2 });
@@ -359,26 +362,27 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
       // Cola
       ball(ctx, x - 33, y - 2, 7, 6, '#f5efe0', { lw: 2.5 });
       // Cuerpo
-      ball(ctx, x - 2, y + 4, 34, 20, '#a5713f');
+      const fur = elite ? '#efeae0' : '#a5713f';
+      ball(ctx, x - 2, y + 4, 34, 20, fur);
       blob(ctx, (c) => { c.ellipse(x - 2, y + 14, 22, 7, 0, 0, TAU); }, '#f2e4c8', { y0: y + 7, y1: y + 21, lw: 0 });
       // Silla con escudo
-      ball(ctx, x - 6, y - 10, 11, 11, '#c4342a', { lw: 2.5 });
+      ball(ctx, x - 6, y - 10, 11, 11, elite ? '#2e6aa8' : '#c4342a', { lw: 2.5 });
       ball(ctx, x - 6, y - 10, 3.5, 3.5, '#c8d0d8', { lw: 1.5, hl: false });
       // Cuello y cabeza
       const down = st.charging ? 14 : Math.sin(t * 2.5) * 1.5;
       blob(ctx, (c) => {
         c.moveTo(x + 16, y - 4); c.quadraticCurveTo(x + 24, y - 22 + down, x + 30, y - 22 + down);
         c.lineTo(x + 36, y - 8 + down); c.quadraticCurveTo(x + 30, y + 4, x + 22, y + 8); c.closePath();
-      }, '#a5713f', { y0: y - 22, y1: y + 8 });
+      }, fur, { y0: y - 22, y1: y + 8 });
       // Cornamenta
       const ax = x + 28, ay = y - 30 + down;
       const antler = (dir) => stroke2(ctx, (c) => {
         c.moveTo(ax + dir * 2, ay + 4); c.lineTo(ax + dir * 8, ay - 18); c.lineTo(ax + dir * 2, ay - 30);
         c.moveTo(ax + dir * 8, ay - 18); c.lineTo(ax + dir * 20, ay - 26);
         c.moveTo(ax + dir * 5, ay - 8); c.lineTo(ax + dir * 16, ay - 10);
-      }, '#f0e2c0', 3.5);
+      }, elite ? '#ffd24a' : '#f0e2c0', 3.5);
       antler(-1); antler(1);
-      ball(ctx, x + 32, y - 22 + down, 15, 13, '#b47e48');
+      ball(ctx, x + 32, y - 22 + down, 15, 13, elite ? '#f7f3ea' : '#b47e48');
       ball(ctx, x + 44, y - 16 + down, 9, 7, '#f2e4c8', { lw: 2.5, hl: false });
       ball(ctx, x + 51, y - 18 + down, 5, 4.5, '#e0453a', { lw: 2 });
       blob(ctx, (c) => { c.ellipse(x + 22, y - 30 + down, 7, 4, -0.6, 0, TAU); }, '#8a5a30', { y0: y - 34, y1: y - 26, lw: 2 });
@@ -397,7 +401,7 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
         c.lineTo(x + 24, y + 36); c.closePath();
       }, '#8d96a3', { y0: y - 48, y1: y + 36, fill: (() => {
         const g = ctx.createLinearGradient(x - 28, y - 48, x + 26, y + 36);
-        g.addColorStop(0, '#b3bcc8'); g.addColorStop(0.5, '#8d96a3'); g.addColorStop(1, '#5c6470');
+        if (elite) { g.addColorStop(0, '#8aa0c8'); g.addColorStop(0.5, '#5a6e98'); g.addColorStop(1, '#34405e'); } else { g.addColorStop(0, '#b3bcc8'); g.addColorStop(0.5, '#8d96a3'); g.addColorStop(1, '#5c6470'); }
         return g;
       })() });
       // Musgo y nieve
@@ -415,7 +419,7 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
       // Runas brillantes
       const p = 0.6 + Math.sin(t * 3) * 0.4;
       ctx.save();
-      ctx.shadowColor = '#ffcc4d'; ctx.shadowBlur = 12 * p;
+      ctx.shadowColor = '#ffcc4d'; ctx.shadowBlur = (elite ? 22 : 12) * p;
       ctx.strokeStyle = `rgba(255,214,90,${0.6 + p * 0.4})`; ctx.lineWidth = 3; ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(x, y + 2); ctx.lineTo(x, y + 26); ctx.moveTo(x, y + 10); ctx.lineTo(x - 8, y + 2); ctx.moveTo(x, y + 10); ctx.lineTo(x + 8, y + 2);
@@ -443,11 +447,11 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
         c.quadraticCurveTo(x - 30, y + 42 + b, x, y + 38 + b);
         c.quadraticCurveTo(x + 30, y + 42 + b, x + 48, y + 2 + b);
         c.closePath();
-      }, '#a86a38', { y0: y + b, y1: y + 40 + b });
+      }, elite ? '#5a4468' : '#a86a38', { y0: y + b, y1: y + 40 + b });
       ctx.strokeStyle = 'rgba(70,35,10,0.55)'; ctx.lineWidth = 2;
       for (const k of [12, 22]) { ctx.beginPath(); ctx.moveTo(x - 44, y + 4 + k * 0.4 + b); ctx.quadraticCurveTo(x, y + k + 14 + b, x + 44, y + 4 + k * 0.4 + b); ctx.stroke(); }
       // Escudos
-      const cols = ['#c4342a', '#f0ead8', '#2e6aa8', '#e0b43a', '#3f8a4a'];
+      const cols = elite ? ['#e0b43a', '#e0b43a', '#e0b43a', '#e0b43a', '#e0b43a'] : ['#c4342a', '#f0ead8', '#2e6aa8', '#e0b43a', '#3f8a4a'];
       for (let i = 0; i < 5; i++) {
         const sx = x - 32 + i * 16;
         ball(ctx, sx, y + 8 + b, 7.5, 7.5, cols[i], { lw: 2 });

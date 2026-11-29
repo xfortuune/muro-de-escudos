@@ -2,7 +2,7 @@ import { CONFIG } from './config.js';
 import { INK, ball, blob, eye, rrect } from './art.js';
 
 const TAU = Math.PI * 2;
-const SPRITE = { arrow: 'flecha', axe: 'hacha', frost: 'escarcha' };
+const SPRITE = { arrow: 'flecha', firearrow: 'flecha_fuego', axe: 'hacha', frost: 'escarcha' };
 
 // =====================================================================
 //  Proyectiles (flecha, hacha, escarcha)
@@ -18,6 +18,10 @@ export class Projectile {
     this.slow = opts.slow || 0;
     this.slowDuration = opts.slowDuration || 0;
     this.buffed = !!opts.buffed;
+    this.elite = !!opts.elite;
+    this.pierce = opts.pierce || 1;   // cuántos enemigos puede atravesar
+    this.splash = opts.splash || 0;   // radio de ralentización en área
+    this.hit = new Set();
     this.t = 0;
     this.dead = false;
   }
@@ -27,20 +31,32 @@ export class Projectile {
     this.x += this.cfg.speed * dt;
     if (this.type === 'frost' && Math.random() < 0.7) {
       game.particles.add({ x: this.x - 6, y: this.y + (Math.random() - 0.5) * 8, vx: -30, vy: 0, life: 0.35,
-        size: 2.5, size2: 0.5, color: '#bfe9ff', glow: true });
+        size: 2.5, size2: 0.5, color: this.elite ? '#ffffff' : '#bfe9ff', glow: true });
+    }
+    if (this.type === 'firearrow' && Math.random() < 0.8) {
+      game.particles.add({ x: this.x - 22, y: this.y + (Math.random() - 0.5) * 6, vx: -40, vy: -20, life: 0.3,
+        size: 3, size2: 0.5, color: Math.random() < 0.5 ? '#ffb347' : '#ff6a2a', glow: true });
     }
     for (const e of game.enemies) {
-      if (e.dead || e.lane !== this.lane || e.rising > 0) continue;
+      if (e.dead || e.lane !== this.lane || e.rising > 0 || this.hit.has(e)) continue;
       if (e.x - e.halfW <= this.x && this.x <= e.x + e.halfW) {
+        this.hit.add(e);
         e.takeDamage(this.damage, game);
         if (this.slow) {
           e.applySlow(this.slowDuration);
           game.particles.frostBurst(this.x, this.y, 10);
+          if (this.splash) {
+            for (const o of game.enemies) {
+              if (o === e || o.dead) continue;
+              if (Math.hypot(o.x - e.x, (o.lane - e.lane) * CONFIG.grid.cell) <= this.splash) o.applySlow(this.slowDuration);
+            }
+            game.particles.frostBurst(this.x, this.y, 24);
+          }
         } else {
-          game.particles.add({ x: this.x, y: this.y, vx: 0, vy: 0, life: 0.15, size: 8, size2: 1, color: '#fff', glow: true });
+          game.particles.add({ x: this.x, y: this.y, vx: 0, vy: 0, life: 0.15, size: 8, size2: 1,
+            color: this.type === 'firearrow' ? '#ffb347' : '#fff', glow: true });
         }
-        this.dead = true;
-        return;
+        if (this.hit.size >= this.pierce) { this.dead = true; return; }
       }
     }
     if (this.x > CONFIG.canvas.width + 30) this.dead = true;
@@ -52,6 +68,15 @@ export class Projectile {
     ctx.save();
     if (this.buffed) { ctx.shadowColor = '#ffd24a'; ctx.shadowBlur = 10; }
     switch (this.type) {
+      case 'firearrow': {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(x + 8, y, 1, x + 8, y, 16);
+        g.addColorStop(0, 'rgba(255,230,140,0.95)'); g.addColorStop(1, 'rgba(255,110,30,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + 8, y, 16, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+      // falls through
       case 'arrow':
         ctx.lineCap = 'round';
         ctx.strokeStyle = INK; ctx.lineWidth = 6;

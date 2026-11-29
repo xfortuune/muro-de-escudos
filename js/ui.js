@@ -473,9 +473,9 @@ export class UI {
 
     const enemyBox = this.el.querySelector('#enemy-icons');
     for (const e of enemies) {
-      const c = iconCanvas(64, (ctx) => {
-        ctx.translate(32, 36);
-        const big = e === 'gigante' ? 0.22 : e === 'troll' ? 0.48 : 0.6;
+      const c = iconCanvas(50, (ctx) => {
+        ctx.translate(25, 28);
+        const big = e === 'gigante' ? 0.17 : e === 'troll' ? 0.37 : 0.46;
         ctx.scale(big, big);
         drawEnemyShape(ctx, e, 0, e === 'gigante' ? 90 : 0, 0, {});
       });
@@ -493,7 +493,7 @@ export class UI {
         const s = document.createElement('div');
         s.className = 'slot' + (t ? ' filled' : '');
         if (t) {
-          s.appendChild(this.defIcon(t, 56));
+          s.appendChild(this.defIcon(t, 46));
           s.title = 'Quitar';
           s.addEventListener('click', () => { selection.splice(i, 1); render(); });
         }
@@ -503,10 +503,11 @@ export class UI {
         const cfg = CONFIG.defenders[t];
         const b = document.createElement('button');
         b.className = 'pick' + (selection.includes(t) ? ' chosen' : '');
-        b.appendChild(this.defIcon(t, 70));
+        b.appendChild(this.defIcon(t, 54));
         const info = document.createElement('div');
         info.className = 'pick-info';
-        info.innerHTML = `<b>${cfg.name}</b><span class="cost">${cfg.cost} brasas</span><span class="desc">${cfg.desc}</span>`;
+        info.innerHTML = `<b>${cfg.name}</b><span class="cost">${cfg.cost} brasas</span><span class="desc">${cfg.desc}</span>`
+          + (cfg.upgrade ? `<span class="up">▲ ${cfg.upgrade.name}: ${cfg.upgrade.desc}</span>` : '');
         b.appendChild(info);
         b.addEventListener('click', () => {
           this.game.audio.play('click');
@@ -588,6 +589,7 @@ export class UI {
         <div class="unit-art" id="nu-art"></div>
         <h3>${cfg.name}</h3>
         <p>${cfg.desc}</p>
+        ${cfg.upgrade ? `<p class="up">▲ Mejora (coloca otra encima): <b>${cfg.upgrade.name}</b> — ${cfg.upgrade.desc}</p>` : ''}
         <p class="muted">Coste: ${cfg.cost} brasas · Recarga: ${cfg.cooldown} s</p>
         <div class="buttons"><button class="btn big" id="nu-ok">¡Por Odín!</button></div>
       </div>`, 'center dim');

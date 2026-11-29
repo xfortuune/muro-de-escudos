@@ -36,6 +36,7 @@ export const LEVELS = [
       { t: 0.5, text: 'Haz clic en las brasas que caen del cielo para recogerlas.' },
       { t: 7, text: 'Elige una carta arriba y colócala en una casilla. ¡Las hogueras generan brasas!' },
       { t: 19, text: 'Los draugr llegan por la derecha. Los arqueros los detendrán.' },
+      { t: 45, text: '¡Truco! Coloca la misma carta encima de un defensor para mejorarlo: cambia de color y gana una habilidad.' },
     ],
     waves: [
       ...stream(20, 140, 15, 6, 'draugr'),

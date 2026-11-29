@@ -28,6 +28,26 @@ Alternativas: `python -m http.server 8000` o la extensión *Live Server* de VS C
 | Pausa | Botón de pausa | `P` |
 | Velocidad x1 / x2 | Botón ▶▶ junto a la pausa | `F` |
 
+## Mejoras
+
+Coloca **la misma carta encima** de un defensor ya plantado (pagando su coste otra vez) y sube a nivel 2:
+cambia de color, recupera toda la vida, aparece una estrella y un círculo de runas, y gana una habilidad.
+
+| Defensor | Versión mejorada | Habilidad |
+|---|---|---|
+| Hoguera | Hoguera rúnica (llama azul) | 2 brasas cada 10 s; calienta hasta 3 casillas |
+| Arquero | Arquero de élite | Flechas de fuego de 25 de daño que atraviesan a 2 enemigos |
+| Muro de escudos | Muro de hierro | 1000 de vida; devuelve 5 de daño por golpe |
+| Lanzador de hachas | Berserker | 3 hachas por ráfaga cada 1,3 s |
+| Völva | Völva de la ventisca | 25 de daño; ralentiza 4 s al objetivo y a los cercanos |
+| Reno de guerra | Reno de Odín | 250 de daño; empuja y aturde 1,5 s |
+| Piedra rúnica | Piedra de Odín | +50 % de daño a los vecinos y los cura 6 PV/s |
+| Drakkar | Drakkar de guerra | 700 de vida; el defensor de encima ataca un 25 % más rápido |
+| Barril de hidromiel | — | No se puede mejorar (explota enseguida) |
+
+Las estadísticas están en `config.js`, dentro de `upgrade` de cada defensor. Para el arte de la versión mejorada,
+añade a `sprites.json` una entrada `<tipo>_mejorado` (por ejemplo `arquero_mejorado`); si no existe, se usa el dibujo de colores.
+
 ## Estructura
 
 ```

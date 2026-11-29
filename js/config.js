@@ -55,48 +55,80 @@ export const CONFIG = {
       color: '#e8742a', produceInterval: 10, firstProduce: 6, produceValue: 25,
       coldImmune: true,
       desc: 'Genera una brasa cada 10 s y aleja la escarcha de los defensores cercanos.',
+      upgrade: {
+        name: 'Hoguera rúnica', hp: 400, produceCount: 2, heatRange: 3,
+        desc: 'Llama azul: suelta 2 brasas cada 10 s y calienta hasta 3 casillas.',
+      },
     },
     arquero: {
       name: 'Arquero', kind: 'shooter', cost: 100, cooldown: 7, hp: 300,
       color: '#7a4b2a', attackInterval: 1.5, damage: 20, projectile: 'arrow',
       desc: 'Dispara una flecha cada 1,5 s a los enemigos de su carril.',
+      upgrade: {
+        name: 'Arquero de élite', hp: 400, damage: 25, projectile: 'firearrow', pierce: 2,
+        desc: 'Flechas de fuego de 25 de daño que atraviesan a 2 enemigos.',
+      },
     },
     muro: {
       name: 'Muro de escudos', kind: 'wall', cost: 50, cooldown: 20, hp: 400,
       color: '#8a8f99',
       desc: 'Resistente muralla de escudos. No ataca, pero frena el avance.',
+      upgrade: {
+        name: 'Muro de hierro', hp: 1000, thorns: 5,
+        desc: '1000 de vida y devuelve 5 de daño por cada golpe que recibe.',
+      },
     },
     lanzador: {
       name: 'Lanzador de hachas', kind: 'shooter', cost: 175, cooldown: 7, hp: 300,
       color: '#a0522d', attackInterval: 1.5, damage: 20, projectile: 'axe',
       burst: 2, burstDelay: 0.22,
       desc: 'Lanza dos hachas seguidas cada 1,5 s.',
+      upgrade: {
+        name: 'Berserker', hp: 400, burst: 3, attackInterval: 1.3,
+        desc: 'Lanza 3 hachas seguidas cada 1,3 s.',
+      },
     },
     volva: {
       name: 'Völva', kind: 'shooter', cost: 175, cooldown: 7, hp: 300,
       color: '#6c5aa8', attackInterval: 1.5, damage: 20, projectile: 'frost',
       slow: 0.5, slowDuration: 3,
       desc: 'Chamana que dispara escarcha: daña y ralentiza un 50 % durante 3 s.',
+      upgrade: {
+        name: 'Völva de la ventisca', hp: 400, damage: 25, slowDuration: 4, splash: 120,
+        desc: 'Escarcha de 25 de daño que ralentiza 4 s al objetivo y a los enemigos cercanos.',
+      },
     },
     barril: {
       name: 'Barril de hidromiel', kind: 'bomb', cost: 150, cooldown: 35, hp: 2000,
       color: '#8a5a2b', fuse: 1, damage: 300, radius: 1, coldImmune: true,
-      desc: 'Explota al segundo de colocarlo: 300 de daño en un área de 3x3.',
+      desc: 'Explota al segundo de colocarlo: 300 de daño en un área de 3x3. No se puede mejorar.',
     },
     reno: {
       name: 'Reno de guerra', kind: 'charger', cost: 125, cooldown: 20, hp: 300,
       color: '#8b6b4a', triggerRange: 1, chargeSpeed: 480, damage: 150,
       desc: 'Cuando un enemigo se acerca, embiste todo el carril (150 de daño a cada uno).',
+      upgrade: {
+        name: 'Reno de Odín', hp: 400, damage: 250, knockback: 70, stun: 1.5,
+        desc: 'Embestida de 250 de daño que empuja y aturde 1,5 s.',
+      },
     },
     piedra: {
       name: 'Piedra rúnica', kind: 'aura', cost: 125, cooldown: 15, hp: 300,
       color: '#6f7782', damageBonus: 0.25,
       desc: 'Los defensores de las 8 casillas vecinas hacen un 25 % más de daño.',
+      upgrade: {
+        name: 'Piedra de Odín', hp: 450, damageBonus: 0.5, heal: 6,
+        desc: '+50 % de daño a los vecinos y los cura 6 PV por segundo.',
+      },
     },
     drakkar: {
       name: 'Drakkar', kind: 'platform', cost: 25, cooldown: 5, hp: 300,
       color: '#7a5230', waterOnly: true, coldImmune: true,
       desc: 'Plataforma flotante. En el agua, los defensores deben ir sobre un drakkar.',
+      upgrade: {
+        name: 'Drakkar de guerra', hp: 700, rateBonus: 1.25,
+        desc: '700 de vida y el defensor que lleva encima ataca un 25 % más rápido.',
+      },
     },
   },
 
@@ -141,6 +173,7 @@ export const CONFIG = {
     arrow: { speed: 620, sfx: 'arrow' },
     axe: { speed: 520, sfx: 'axe' },
     frost: { speed: 560, sfx: 'frost' },
+    firearrow: { speed: 680, sfx: 'arrow' },
   },
 
   // ------------------------------------------------------------------
@@ -193,7 +226,7 @@ export const CONFIG = {
       arrow: 'flecha', axe: 'hacha', frost: 'escarcha', explosion: 'explosion',
       horn: 'cuerno', draugrDeath: 'muerte_draugr', ember: 'brasa',
       place: 'colocar', shieldBreak: 'escudo_roto', raven: 'cuervo',
-      charge: 'embestida', freeze: 'congelar', click: 'clic',
+      charge: 'embestida', freeze: 'congelar', click: 'clic', upgrade: 'mejora',
       victory: 'victoria', defeat: 'derrota', bossRoar: 'rugido_gigante',
     },
     music: { menu: 'menu', batalla: 'batalla', jefe: 'jefe' },

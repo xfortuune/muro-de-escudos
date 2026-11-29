@@ -18,6 +18,7 @@ Si falta alguno, el juego sigue funcionando en silencio.
 | `embestida`        | Carga el reno de guerra               |
 | `congelar`         | El gigante congela un carril          |
 | `clic`             | Botones de la interfaz                |
+| `mejora`           | Mejoras un defensor                   |
 | `victoria`         | Ganas un nivel                        |
 | `derrota`          | Pierdes un nivel                      |
 | `rugido_gigante`   | El gigante aparece, invoca o se enfurece |

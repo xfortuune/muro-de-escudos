@@ -103,9 +103,10 @@ export class Particles {
   }
 
   // --- Efectos preparados ---
-  spark(x, y) {
+  spark(x, y, blue = false) {
+    const c = blue ? (Math.random() < 0.5 ? '#6ab8ff' : '#dff2ff') : (Math.random() < 0.5 ? '#ffb347' : '#ffd86b');
     this.add({ x: x + rand(-8, 8), y, vx: rand(-20, 20), vy: rand(-90, -50), ay: 30, life: rand(0.5, 0.9),
-      size: rand(1.2, 2.4), color: Math.random() < 0.5 ? '#ffb347' : '#ffd86b', glow: true });
+      size: rand(1.2, 2.4), color: c, glow: true });
   }
   smoke(x, y) {
     this.add({ x: x + rand(-6, 6), y, vx: rand(-6, 10), vy: rand(-30, -20), life: rand(1.4, 2.2),

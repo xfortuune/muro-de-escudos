@@ -215,6 +215,8 @@ code { background: rgba(0,0,0,0.35); padding: 1px 6px; border-radius: 4px; }
 .pick-info b { font-size: 15px; }
 .pick-info .cost { color: var(--gold-light); }
 .pick-info .desc { color: #cfd8e0; font-size: 12px; }
+.pick-info .up { color: #ffd86b; font-size: 11px; margin-top: 2px; }
+.newunit .up { color: #ffd86b; font-size: 15px; }
 .warn { color: #ffb36b; min-height: 22px; margin: 10px 0 0; text-align: center; }
 
 /* ---------- Nueva unidad ---------- */
@@ -228,3 +230,15 @@ code { background: rgba(0,0,0,0.35); padding: 1px 6px; border-radius: 4px; }
 }
 .newunit h3 { font-family: var(--title); font-size: 34px; margin: 6px 0; color: var(--parchment); font-weight: 400; }
 @keyframes pop { 0% { transform: scale(0.3); } 70% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+/* Selección compacta (caben las 9 cartas con su mejora) */
+.select { padding: 14px 24px; }
+.select .title.small { font-size: 36px; }
+.select > p.muted { margin: 2px 0 6px; }
+.select .slots { margin: 4px 0 8px; }
+.select .slot { width: 58px; height: 58px; }
+.select .pool { gap: 7px; }
+.select .pick { padding: 4px 8px; gap: 8px; }
+.select .pick-info { line-height: 1.2; }
+.select .warn { margin-top: 6px; min-height: 18px; }
+.select .buttons { margin-top: 8px; }

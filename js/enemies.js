@@ -31,6 +31,7 @@ export class Enemy {
     this.dead = false;
     this.deathTime = 0;
     this.removed = false;
+    this.stunTimer = 0;
     this.rising = 0; // animación de resurrección
 
     this.shieldBroken = false;
@@ -64,6 +65,11 @@ export class Enemy {
     }
     if (this.rising > 0) { this.rising -= dt; return; }
     if (this.slowTimer > 0) this.slowTimer -= dt;
+    if (this.stunTimer > 0) {
+      this.stunTimer -= dt;
+      this.state = 'idle';
+      return;
+    }
 
     const speedMult = this.slowMult * this.rage;
     const target = game.findBlockingDefender(this);
@@ -73,7 +79,7 @@ export class Enemy {
       this.biteTimer -= dt * speedMult;
       if (this.biteTimer <= 0) {
         this.biteTimer = this.biteInterval;
-        target.takeDamage(this.cfg.dps * this.biteInterval, game);
+        target.takeDamage(this.cfg.dps * this.biteInterval, game, this);
         if (this.isBoss) { this.slamAnim = 0.4; game.addShake(5, 0.2); }
         else if (this.cfg.shakeOnHit) game.addShake(this.cfg.shakeOnHit, 0.1);
       }
@@ -143,6 +149,11 @@ export class Enemy {
     this.slowTimer = Math.max(this.slowTimer, duration);
   }
 
+  /** Aturdimiento (reno de Odín). El jefe solo se aturde la mitad. */
+  applyStun(duration) {
+    this.stunTimer = Math.max(this.stunTimer || 0, this.isBoss ? duration * 0.5 : duration);
+  }
+
   /** Nombre del sprite (el draugr con escudo usa el del draugr normal al romperlo). */
   get spriteName() {
     if (this.type === 'draugrEscudo' && this.shieldBroken) return 'draugr';
@@ -200,6 +211,24 @@ export class Enemy {
     else paint(ctx, this.x, cy + yOff);
 
     ctx.restore();
+
+    // Estrellitas de aturdimiento
+    if (!this.dead && this.stunTimer > 0) {
+      const hy = this.isBoss ? this.y - 230 : this.y - 66;
+      for (let i = 0; i < 3; i++) {
+        const a = this.animClock * 6 + (i * Math.PI * 2) / 3;
+        const sx = this.x + Math.cos(a) * 18, sy = hy + Math.sin(a) * 5;
+        ctx.fillStyle = '#ffe07a';
+        ctx.strokeStyle = '#2a1a12';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const r = k % 2 ? 2.5 : 6, b = -Math.PI / 2 + (k * Math.PI) / 5;
+          ctx.lineTo(sx + Math.cos(b) * r, sy + Math.sin(b) * r);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
 
     if (!this.dead && !this.isBoss && this.rising <= 0) {
       drawBar(ctx, this.x, this.y - (this.type === 'troll' ? 72 : 56), 46, this.hp / this.maxHp, '#ff9b6b');
