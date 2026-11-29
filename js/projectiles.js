@@ -1,5 +1,5 @@
 import { CONFIG } from './config.js';
-import { INK, ball, blob, eye, rrect } from './art.js';
+import { INK, ball, blob, eye, rrect, wavingFlag, laneFlag } from './art.js';
 
 const TAU = Math.PI * 2;
 const SPRITE = { arrow: 'flecha', firearrow: 'flecha_fuego', axe: 'hacha', frost: 'escarcha' };
@@ -38,7 +38,7 @@ export class Projectile {
         size: 3, size2: 0.5, color: Math.random() < 0.5 ? '#ffb347' : '#ff6a2a', glow: true });
     }
     for (const e of game.enemies) {
-      if (e.dead || e.lane !== this.lane || e.rising > 0 || this.hit.has(e)) continue;
+      if (!e.targetable || e.lane !== this.lane || this.hit.has(e)) continue;
       if (e.x - e.halfW <= this.x && this.x <= e.x + e.halfW) {
         this.hit.add(e);
         e.takeDamage(this.damage, game);
@@ -153,16 +153,25 @@ export class Raven {
     if (this.x > CONFIG.canvas.width + 80) this.flying = false;
   }
 
+  /** Mástil con la bandera del carril (Suecia / Noruega). Se arría al usar el cuervo. */
+  drawFlagpole(ctx) {
+    const px = this.homeX - 6, y = this.y;
+    rrect(ctx, px - 3.5, y - 44, 7, 80, 3, '#8a5a34', { lw: 2.5 });
+    ball(ctx, px, y - 46, 5, 5, '#e0b43a', { lw: 2 });
+    const fy = this.used ? y - 8 : y - 40;
+    wavingFlag(ctx, px + 3, fy, 36, 24, laneFlag(this.lane), this.t + this.lane);
+  }
+
   draw(ctx, game) {
-    if (this.used && !this.flying) return;
     const { x, y } = this;
+    if (!this.flying) this.drawFlagpole(ctx);
+    if (this.used && !this.flying) return;
     const anim = this.flying ? 'attack' : 'idle';
-    if (game.sprites.draw(ctx, 'cuervo', anim, this.t, x, y - 10, 70)) return;
+    if (!this.flying && game.sprites.draw(ctx, 'cuervo', anim, this.t, this.homeX - 6, y - 60, 60)) return;
+    if (this.flying && game.sprites.draw(ctx, 'cuervo', anim, this.t, x, y - 10, 70)) return;
     if (!this.flying) {
-      // Poste
-      rrect(ctx, x - 5, y - 8, 10, 44, 3, '#7a4e2c', { lw: 2.5 });
-      rrect(ctx, x - 9, y - 12, 18, 6, 3, '#e0b43a', { lw: 2.5 });
-      drawRaven(ctx, x, y - 22, this.t, false);
+      // Posado en lo alto del mástil
+      drawRaven(ctx, this.homeX - 6, y - 64, this.t, false, 0.9);
     } else {
       // Brillo dorado
       ctx.save(); ctx.globalCompositeOperation = 'lighter';

@@ -1,7 +1,7 @@
 import { CONFIG } from './config.js';
 import { drawTinted } from './effects.js';
 import { drawDefenderShape } from './art-defenders.js';
-import { INK } from './art.js';
+import { INK, laneFlag } from './art.js';
 
 export { drawDefenderShape };
 
@@ -39,6 +39,7 @@ export class Defender {
     this.upgradeAnim = 0;
     this.emitTimer = 0;
     this.healTimer = 0;
+    this.charmTimer = 0;   // dormido por la huldra
 
     this.dead = false;
     this.removed = false;
@@ -80,7 +81,7 @@ export class Defender {
 
   /** Multiplicador de velocidad de ataque según la escarcha (y el drakkar de guerra). */
   get rate() {
-    if (this.frozen) return 0;
+    if (this.frozen || this.charmTimer > 0) return 0;
     let r = this.frost > CONFIG.cold.slowThreshold ? 0.5 : 1;
     const p = this.platform;
     if (p && !p.dead && p.level > 1) r *= p.stat('rateBonus') || 1;
@@ -106,6 +107,7 @@ export class Defender {
     if (this.placeAnim > 0) this.placeAnim -= dt;
     if (this.upgradeAnim > 0) this.upgradeAnim -= dt;
     if (this.attackAnim > 0) this.attackAnim -= dt;
+    if (this.charmTimer > 0) this.charmTimer -= dt;
 
     if (this.dead) {
       this.deathTime += dt;
@@ -139,7 +141,7 @@ export class Defender {
   }
 
   updateProducer(dt, game) {
-    this.timer -= dt;
+    if (this.charmTimer <= 0) this.timer -= dt;
     if (this.timer <= 0) {
       this.timer = this.stat('produceInterval');
       this.attackAnim = 0.6;
@@ -185,7 +187,7 @@ export class Defender {
     if (!this.charging) {
       if (this.rate <= 0) return;
       const range = this.stat('triggerRange') * cell;
-      const target = game.enemies.find((e) => !e.dead && e.lane === this.r && e.x >= this.x - 10
+      const target = game.enemies.find((e) => e.targetable && e.lane === this.r && e.x >= this.x - 10
         && e.x - e.halfW - this.x <= range && e.x < CONFIG.canvas.width);
       if (target) {
         this.charging = true;
@@ -202,7 +204,7 @@ export class Defender {
         size: 3, size2: 0.5, color: '#ffe07a', glow: true });
     }
     for (const e of game.enemies) {
-      if (e.dead || e.lane !== this.r || this.hitSet.has(e)) continue;
+      if (!e.targetable || e.lane !== this.r || this.hitSet.has(e)) continue;
       if (Math.abs(e.x - this.x) < e.halfW + 30) {
         this.hitSet.add(e);
         e.takeDamage(this.stat('damage') * this.damageMult, game);
@@ -271,7 +273,7 @@ export class Defender {
     const size = 120;
     const state = {
       attack: this.attackAnim > 0, charging: this.charging, hpRatio: this.hp / this.maxHp,
-      fuse: this.fuse, level: this.level,
+      fuse: this.fuse, level: this.level, flag: laneFlag(this.r),
     };
     // Sprite de la versión mejorada: "<tipo>_mejorado" en sprites.json
     const spriteName = this.level > 1 && game.sprites.has(`${this.type}_mejorado`) ? `${this.type}_mejorado` : this.type;
@@ -296,6 +298,7 @@ export class Defender {
     ctx.restore();
 
     if (!this.dead && this.level > 1 && this.cfg.kind !== 'platform') drawStar(ctx, this.x + 30, y - 40, this.animClock);
+    if (!this.dead && this.charmTimer > 0) drawCharm(ctx, this.x, y - 46, this.animClock);
     if (!this.dead && this.cfg.kind !== 'bomb') {
       drawBar(ctx, this.x, y - 50, 50, this.hp / this.maxHp, this.level > 1 ? '#ffd24a' : '#7ee081');
     }
@@ -405,3 +408,26 @@ function star(ctx, x, y, r) {
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
 }
 
+
+/** Corazones y "Zzz" sobre un defensor hechizado por la huldra. */
+function drawCharm(ctx, x, y, t) {
+  ctx.save();
+  for (let i = 0; i < 3; i++) {
+    const a = t * 3 + (i * TAU) / 3;
+    const hx = x + Math.cos(a) * 20, hy = y + Math.sin(a) * 6;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy + 4);
+    ctx.bezierCurveTo(hx - 8, hy - 2, hx - 4, hy - 8, hx, hy - 3);
+    ctx.bezierCurveTo(hx + 4, hy - 8, hx + 8, hy - 2, hx, hy + 4);
+    ctx.fillStyle = '#ff7ac0'; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  ctx.font = "bold 16px 'Pirata One', serif";
+  ctx.textAlign = 'center';
+  ctx.lineWidth = 3; ctx.strokeStyle = INK;
+  const zy = y - 14 - ((t * 12) % 10);
+  ctx.strokeText('Zzz', x + 24, zy);
+  ctx.fillStyle = '#ffd0ec';
+  ctx.fillText('Zzz', x + 24, zy);
+  ctx.restore();
+}

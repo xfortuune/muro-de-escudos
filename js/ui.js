@@ -248,7 +248,7 @@ class HUD {
       ctx.fillStyle = k >= m ? '#ffd24a' : '#b03a2e';
       ctx.beginPath(); ctx.moveTo(fx + 2, y - 10); ctx.lineTo(fx + 16, y - 5); ctx.lineTo(fx + 2, y); ctx.fill();
     }
-    // Cabeza de draugr que avanza
+    // Cabeza de troll que avanza
     ctx.fillStyle = '#8fa58c';
     ctx.beginPath(); ctx.arc(x + w * k, y + h / 2, 11, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#9ff6ff';
@@ -334,7 +334,7 @@ export class UI {
       <div class="menu">
         <div class="emblem"></div>
         <h1 class="title">Muro de Escudos</h1>
-        <p class="subtitle">Defiende el gran salón de los muertos que no descansan</p>
+        <p class="subtitle">Defiende el gran salón de los trolls y criaturas del norte</p>
         <div class="buttons">
           <button class="btn big" id="b-play">Jugar</button>
           <button class="btn" id="b-options">Opciones</button>
@@ -507,7 +507,7 @@ export class UI {
         const info = document.createElement('div');
         info.className = 'pick-info';
         info.innerHTML = `<b>${cfg.name}</b><span class="cost">${cfg.cost} brasas</span><span class="desc">${cfg.desc}</span>`
-          + (cfg.upgrade ? `<span class="up">▲ ${cfg.upgrade.name}: ${cfg.upgrade.desc}</span>` : '');
+          + (cfg.upgrade ? `<span class="up">▲ ${cfg.upgrade.name} (${cfg.upgrade.cost}): ${cfg.upgrade.desc}</span>` : '');
         b.appendChild(info);
         b.addEventListener('click', () => {
           this.game.audio.play('click');
@@ -557,7 +557,7 @@ export class UI {
     this.show(`
       <div class="panel narrow">
         <h2 class="title">¡Victoria!</h2>
-        <p>${isLast ? 'El Gigante de hielo ha caído. ¡Midgard está a salvo y los escaldos cantarán tu nombre!' : 'El gran salón resiste. Los draugr vuelven a sus túmulos.'}</p>
+        <p>${isLast ? 'El Gigante de hielo ha caído. ¡Midgard está a salvo y los escaldos cantarán tu nombre!' : 'El gran salón resiste. Los trolls vuelven a sus montañas.'}</p>
         <div class="buttons">
           <button class="btn" id="v-retry">Reintentar</button>
           <button class="btn big" id="v-next">Continuar</button>
@@ -571,7 +571,7 @@ export class UI {
     this.show(`
       <div class="panel narrow">
         <h2 class="title red">Derrota</h2>
-        <p>¡Los muertos han entrado en el gran salón!</p>
+        <p>¡Los trolls han entrado en el gran salón!</p>
         <div class="buttons">
           <button class="btn" id="d-map">Mapa</button>
           <button class="btn big" id="d-retry">Reintentar</button>
@@ -589,7 +589,7 @@ export class UI {
         <div class="unit-art" id="nu-art"></div>
         <h3>${cfg.name}</h3>
         <p>${cfg.desc}</p>
-        ${cfg.upgrade ? `<p class="up">▲ Mejora (coloca otra encima): <b>${cfg.upgrade.name}</b> — ${cfg.upgrade.desc}</p>` : ''}
+        ${cfg.upgrade ? `<p class="up">▲ Mejora (coloca otra encima): <b>${cfg.upgrade.name}</b> por ${cfg.upgrade.cost} brasas — ${cfg.upgrade.desc}</p>` : ''}
         <p class="muted">Coste: ${cfg.cost} brasas · Recarga: ${cfg.cooldown} s</p>
         <div class="buttons"><button class="btn big" id="nu-ok">¡Por Odín!</button></div>
       </div>`, 'center dim');

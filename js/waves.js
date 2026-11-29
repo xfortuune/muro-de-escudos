@@ -35,7 +35,7 @@ export class WaveManager {
     }
   }
 
-  /** "draugr" o un objeto de pesos {draugr: 3, lobo: 1}. */
+  /** "skogstroll" o un objeto de pesos {skogstroll: 3, lobo: 1}. */
   static resolveType(t) {
     if (typeof t === 'string') return t;
     const entries = Object.entries(t);

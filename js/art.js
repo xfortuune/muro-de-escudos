@@ -160,7 +160,7 @@ export function smile(ctx, x, y, w, depth = 6, lw = 2.5) {
   outline(ctx, lw);
 }
 
-/** Boca abierta con dientes (zombi). */
+/** Boca abierta con dientes. */
 export function openMouth(ctx, x, y, w, h, { teeth = true, color = '#3a1414' } = {}) {
   ctx.beginPath();
   ctx.ellipse(x, y, w / 2, Math.max(1, h / 2), 0, 0, TAU);
@@ -184,4 +184,65 @@ export function squash(ctx, x, footY, sx, sy) {
   ctx.scale(sx, sy);
   ctx.translate(-x, -footY);
   return () => ctx.restore();
+}
+
+// ------------------------------------------------------------ banderas
+/** Colores de las banderas: Suecia (se) y Noruega (no). */
+export const FLAGS = {
+  se: { field: '#006aa7', cross: '#fecc00' },
+  no: { field: '#ba0c2f', cross: '#ffffff', inner: '#00205b' },
+};
+
+/** Los carriles alternan: pares = Suecia, impares = Noruega. */
+export const laneFlag = (r) => (r % 2 ? 'no' : 'se');
+
+/**
+ * Pinta una cruz nórdica en el rectángulo (normalmente dentro de un clip).
+ * (cx, cy) = centro de la cruz; bar = grosor del brazo.
+ */
+export function nordicCross(ctx, x, y, w, h, kind, cx, cy, bar, { field = true } = {}) {
+  const f = FLAGS[kind] || FLAGS.se;
+  if (field) { ctx.fillStyle = f.field; ctx.fillRect(x, y, w, h); }
+  ctx.fillStyle = f.cross;
+  ctx.fillRect(cx - bar / 2, y, bar, h);
+  ctx.fillRect(x, cy - bar / 2, w, bar);
+  if (f.inner) {
+    const b2 = bar * 0.5;
+    ctx.fillStyle = f.inner;
+    ctx.fillRect(cx - b2 / 2, y, b2, h);
+    ctx.fillRect(x, cy - b2 / 2, w, b2);
+  }
+}
+
+/** Bandera ondeando al viento, sujeta por su borde izquierdo en (x, y). */
+export function wavingFlag(ctx, x, y, w, h, kind, t) {
+  const f = FLAGS[kind] || FLAGS.se;
+  const step = 2;
+  const cxRel = w * 0.36, bar = h * 0.24, b2 = bar * 0.5;
+  const off = (i) => Math.sin(t * 5 - i * 0.18) * 3.2 * (i / w);
+  for (let i = 0; i < w; i += step) {
+    const yy = y + off(i);
+    const cw = step + 0.6;
+    ctx.fillStyle = f.field;
+    ctx.fillRect(x + i, yy, cw, h);
+    ctx.fillStyle = f.cross;
+    if (Math.abs(i - cxRel) < bar / 2) ctx.fillRect(x + i, yy, cw, h);
+    else ctx.fillRect(x + i, yy + h / 2 - bar / 2, cw, bar);
+    if (f.inner) {
+      ctx.fillStyle = f.inner;
+      if (Math.abs(i - cxRel) < b2 / 2) ctx.fillRect(x + i, yy, cw, h);
+      else ctx.fillRect(x + i, yy + h / 2 - b2 / 2, cw, b2);
+    }
+  }
+  // Sombra suave y contorno
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  for (let i = 0; i < w; i += step) {
+    const s = Math.cos(t * 5 - i * 0.18);
+    if (s > 0.3) ctx.fillRect(x + i, y + off(i), step + 0.6, h);
+  }
+  ctx.beginPath();
+  for (let i = 0; i <= w; i += 4) ctx.lineTo(x + i, y + off(i));
+  for (let i = w; i >= 0; i -= 4) ctx.lineTo(x + i, y + h + off(i));
+  ctx.closePath();
+  outline(ctx, 2);
 }

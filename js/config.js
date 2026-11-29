@@ -37,7 +37,6 @@ export const CONFIG = {
     enemyBiteInterval: 0.5, // los enemigos golpean en mordiscos (dps * intervalo)
     hitFlash: 0.12,
     deathFade: 0.7,
-    corpseLifetime: 25,     // tiempo que un draugr caído puede ser resucitado
   },
 
   raven: { speed: 950, bossDamage: 1000 },
@@ -56,7 +55,7 @@ export const CONFIG = {
       coldImmune: true,
       desc: 'Genera una brasa cada 10 s y aleja la escarcha de los defensores cercanos.',
       upgrade: {
-        name: 'Hoguera rúnica', hp: 400, produceCount: 2, heatRange: 3,
+        cost: 75, name: 'Hoguera rúnica', hp: 400, produceCount: 2, heatRange: 3,
         desc: 'Llama azul: suelta 2 brasas cada 10 s y calienta hasta 3 casillas.',
       },
     },
@@ -65,7 +64,7 @@ export const CONFIG = {
       color: '#7a4b2a', attackInterval: 1.5, damage: 20, projectile: 'arrow',
       desc: 'Dispara una flecha cada 1,5 s a los enemigos de su carril.',
       upgrade: {
-        name: 'Arquero de élite', hp: 400, damage: 25, projectile: 'firearrow', pierce: 2,
+        cost: 150, name: 'Arquero de élite', hp: 400, damage: 25, projectile: 'firearrow', pierce: 2,
         desc: 'Flechas de fuego de 25 de daño que atraviesan a 2 enemigos.',
       },
     },
@@ -74,7 +73,7 @@ export const CONFIG = {
       color: '#8a8f99',
       desc: 'Resistente muralla de escudos. No ataca, pero frena el avance.',
       upgrade: {
-        name: 'Muro de hierro', hp: 1000, thorns: 5,
+        cost: 100, name: 'Muro de hierro', hp: 1000, thorns: 5,
         desc: '1000 de vida y devuelve 5 de daño por cada golpe que recibe.',
       },
     },
@@ -84,7 +83,7 @@ export const CONFIG = {
       burst: 2, burstDelay: 0.22,
       desc: 'Lanza dos hachas seguidas cada 1,5 s.',
       upgrade: {
-        name: 'Berserker', hp: 400, burst: 3, attackInterval: 1.3,
+        cost: 250, name: 'Berserker', hp: 400, burst: 3, attackInterval: 1.3,
         desc: 'Lanza 3 hachas seguidas cada 1,3 s.',
       },
     },
@@ -94,7 +93,7 @@ export const CONFIG = {
       slow: 0.5, slowDuration: 3,
       desc: 'Chamana que dispara escarcha: daña y ralentiza un 50 % durante 3 s.',
       upgrade: {
-        name: 'Völva de la ventisca', hp: 400, damage: 25, slowDuration: 4, splash: 120,
+        cost: 250, name: 'Völva de la ventisca', hp: 400, damage: 25, slowDuration: 4, splash: 120,
         desc: 'Escarcha de 25 de daño que ralentiza 4 s al objetivo y a los enemigos cercanos.',
       },
     },
@@ -108,7 +107,7 @@ export const CONFIG = {
       color: '#8b6b4a', triggerRange: 1, chargeSpeed: 480, damage: 150,
       desc: 'Cuando un enemigo se acerca, embiste todo el carril (150 de daño a cada uno).',
       upgrade: {
-        name: 'Reno de Odín', hp: 400, damage: 250, knockback: 70, stun: 1.5,
+        cost: 200, name: 'Reno de Odín', hp: 400, damage: 250, knockback: 70, stun: 1.5,
         desc: 'Embestida de 250 de daño que empuja y aturde 1,5 s.',
       },
     },
@@ -117,7 +116,7 @@ export const CONFIG = {
       color: '#6f7782', damageBonus: 0.25,
       desc: 'Los defensores de las 8 casillas vecinas hacen un 25 % más de daño.',
       upgrade: {
-        name: 'Piedra de Odín', hp: 450, damageBonus: 0.5, heal: 6,
+        cost: 200, name: 'Piedra de Odín', hp: 450, damageBonus: 0.5, heal: 6,
         desc: '+50 % de daño a los vecinos y los cura 6 PV por segundo.',
       },
     },
@@ -126,7 +125,7 @@ export const CONFIG = {
       color: '#7a5230', waterOnly: true, coldImmune: true,
       desc: 'Plataforma flotante. En el agua, los defensores deben ir sobre un drakkar.',
       upgrade: {
-        name: 'Drakkar de guerra', hp: 700, rateBonus: 1.25,
+        cost: 50, name: 'Drakkar de guerra', hp: 700, rateBonus: 1.25,
         desc: '700 de vida y el defensor que lleva encima ataca un 25 % más rápido.',
       },
     },
@@ -136,38 +135,69 @@ export const CONFIG = {
   //  ENEMIGOS  (speed en px/s; una casilla = 100 px)
   // ------------------------------------------------------------------
   enemies: {
-    draugr: {
-      name: 'Draugr', hp: 100, speed: 16, dps: 10, width: 50, drawSize: 115,
-      color: '#7d9479', corpse: true,
+    // --- Trolls ---------------------------------------------------------
+    skogstroll: {
+      name: 'Troll del bosque', hp: 100, speed: 16, dps: 10, width: 50, drawSize: 115,
+      color: '#7f9a5a',
+      desc: 'Troll pequeño y testarudo. Muerde todo lo que encuentra.',
     },
-    draugrEscudo: {
-      name: 'Draugr con escudo', hp: 250, speed: 16, dps: 10, width: 54, drawSize: 115,
-      color: '#7d9479', shieldBelow: 100, corpse: true,
+    trollEscudo: {
+      name: 'Troll con escudo', hp: 250, speed: 16, dps: 10, width: 54, drawSize: 115,
+      color: '#7f9a5a', shieldBelow: 100,
+      desc: 'Se protege con un escudo de corteza. Al romperlo sigue como un troll normal.',
     },
+    bergtroll: {
+      name: 'Troll de montaña', hp: 600, speed: 8, dps: 40, width: 80, drawSize: 150,
+      color: '#7d7f86', shakeOnHit: 2,
+      desc: 'Enorme, lento y de piedra. Golpea muy fuerte.',
+    },
+    // --- Bestias ---------------------------------------------------------
     lobo: {
       name: 'Lobo de Fenrir', hp: 70, speed: 32, dps: 10, width: 60, drawSize: 110,
       color: '#4a4f5a',
+      desc: 'Corre el doble de rápido.',
     },
-    troll: {
-      name: 'Troll de piedra', hp: 600, speed: 8, dps: 40, width: 80, drawSize: 150,
-      color: '#7d7f86', shakeOnHit: 2,
+    lindorm: {
+      name: 'Lindorm', hp: 350, speed: 20, dps: 20, width: 70, drawSize: 130,
+      color: '#5f8a3a', burrow: true, surfaceCol: 2.5,
+      desc: 'Serpiente-dragón que avanza bajo tierra (inmune a proyectiles) hasta toparse con un defensor.',
     },
-    bruja: {
-      name: 'Bruja de los huesos', hp: 150, speed: 16, dps: 10, width: 50, drawSize: 115,
-      color: '#3b3347', holdCol: 5.5, resurrectInterval: 10, resurrectRange: 320,
-      maxResurrections: 3,
+    // --- Espíritus -------------------------------------------------------
+    nisse: {
+      name: 'Nisse', hp: 70, speed: 26, dps: 8, width: 40, drawSize: 100,
+      color: '#c4342a', jumps: 1,
+      desc: 'Duendecillo travieso: salta por encima del primer defensor que encuentra.',
+    },
+    huldra: {
+      name: 'Huldra', hp: 160, speed: 16, dps: 10, width: 50, drawSize: 120,
+      color: '#5f8a4a', holdCol: 5.5, charmInterval: 9, charmDuration: 5, charmRange: 480,
+      desc: 'Se queda a media distancia y hechiza a tus defensores, que se duermen 5 s.',
+    },
+    fossegrim: {
+      name: 'Fossegrim', hp: 150, speed: 15, dps: 10, width: 50, drawSize: 115,
+      color: '#4aa0c8', auraRange: 170, auraSpeed: 1.4,
+      desc: 'Toca el violín: los enemigos cercanos van y muerden un 40 % más rápido.',
+    },
+    mara: {
+      name: 'Mara', hp: 90, speed: 22, dps: 0, width: 46, drawSize: 115,
+      color: '#3a3f6a', flying: true,
+      desc: 'Espíritu de las pesadillas: vuela por encima de los defensores.',
     },
     nokk: {
       name: 'Nøkk', hp: 180, speed: 17, dps: 15, width: 54, drawSize: 115,
       color: '#3fa3a8', water: true,
+      desc: 'Espíritu del agua. Solo aparece en los carriles de agua.',
     },
+    // --- Jefe ------------------------------------------------------------
     gigante: {
       name: 'Gigante de hielo', hp: 5000, speed: 5, dps: 50, width: 120, drawSize: 270,
       color: '#9fd3f0', boss: true, biteInterval: 1,
-      freezeInterval: 15, summonInterval: 20, summonCount: 3, summonType: 'draugr',
+      freezeInterval: 15, summonInterval: 20, summonCount: 3, summonType: 'skogstroll',
       enrageAt: 0.5, enrageMult: 1.6,
+      desc: 'Jotun de Jotunheim. Congela carriles, llama a los trolls y entra en furia al 50 %.',
     },
   },
+
 
   projectiles: {
     arrow: { speed: 620, sfx: 'arrow' },
@@ -224,9 +254,9 @@ export const CONFIG = {
     extensions: ['ogg', 'mp3'],
     sfx: {
       arrow: 'flecha', axe: 'hacha', frost: 'escarcha', explosion: 'explosion',
-      horn: 'cuerno', draugrDeath: 'muerte_draugr', ember: 'brasa',
+      horn: 'cuerno', enemyDeath: 'muerte_enemigo', ember: 'brasa',
       place: 'colocar', shieldBreak: 'escudo_roto', raven: 'cuervo',
-      charge: 'embestida', freeze: 'congelar', click: 'clic', upgrade: 'mejora',
+      charge: 'embestida', freeze: 'congelar', click: 'clic', upgrade: 'mejora', charm: 'hechizo', jump: 'salto', burrow: 'excavar', fiddle: 'violin',
       victory: 'victoria', defeat: 'derrota', bossRoar: 'rugido_gigante',
     },
     music: { menu: 'menu', batalla: 'batalla', jefe: 'jefe' },

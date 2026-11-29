@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import { seeded } from './effects.js';
-import { TAU, INK, shade, ball, blob, rrect, outline, highlight } from './art.js';
+import { TAU, INK, shade, ball, blob, rrect, outline, highlight, nordicCross, laneFlag } from './art.js';
 
 const W = CONFIG.canvas.width;
 const H = CONFIG.canvas.height;
@@ -283,16 +283,20 @@ export class Grid {
     rrect(ctx, -4, top + 30, 110, 9, 3, '#4a4f58', { lw: 2.5 });
     rrect(ctx, -4, bottom - 44, 110, 9, 3, '#4a4f58', { lw: 2.5 });
     // Escudos colgados en cada carril
-    const colors = ['#c4342a', '#2e6aa8', '#e0b43a', '#3f8a4a', '#8a3a7a'];
+    // Escudos con las banderas de Suecia y Noruega (alternando por carril)
     for (let r = 0; r < this.rows; r++) {
       const y = this.laneY(r);
-      ball(ctx, 70, y, 24, 24, colors[r], { lw: 3, hl: false });
+      ctx.save();
+      ctx.beginPath(); ctx.arc(70, y, 24, 0, TAU); ctx.clip();
+      nordicCross(ctx, 44, y - 26, 52, 52, laneFlag(r), 63, y, 9);
+      const sg = ctx.createRadialGradient(62, y - 10, 2, 70, y, 30);
+      sg.addColorStop(0, 'rgba(255,255,255,0.3)'); sg.addColorStop(1, 'rgba(0,0,0,0.25)');
+      ctx.fillStyle = sg; ctx.fillRect(44, y - 26, 52, 52);
+      ctx.restore();
       ctx.beginPath(); ctx.arc(70, y, 24, 0, TAU);
       ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.stroke();
       ctx.strokeStyle = '#a8b2bc'; ctx.lineWidth = 3.5; ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(70, y - 20); ctx.lineTo(70, y + 20); ctx.moveTo(50, y); ctx.lineTo(90, y); ctx.stroke();
-      ball(ctx, 70, y, 7, 7, '#c8d0d8', { lw: 2.5 });
+      ball(ctx, 70, y, 6, 6, '#c8d0d8', { lw: 2.5 });
       highlight(ctx, 61, y - 10, 6, 3, 0.35);
     }
     // Antorchas

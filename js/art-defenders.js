@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import {
   TAU, INK, shade, outline, ball, blob, rrect, softShadow, eye, brow, smile, openMouth, squash, highlight,
+  FLAGS, nordicCross, wavingFlag,
 } from './art.js';
 
 // =====================================================================
@@ -30,7 +31,7 @@ function horn(ctx, x, y, dir) {
 
 /** Vikingo "chibi": cabeza grande, barba poblada y casco con cuernos. */
 function chibiViking(ctx, x, y, o) {
-  const { tunic, beard, helm = '#aab6c2', cloak, behind } = o;
+  const { tunic, beard, helm = '#aab6c2', cloak, behind, flag } = o;
   if (cloak) {
     blob(ctx, (c) => {
       c.moveTo(x - 10, y - 4);
@@ -42,14 +43,24 @@ function chibiViking(ctx, x, y, o) {
   // Botas
   rrect(ctx, x - 15, y + 22, 13, 14, 5, '#6b4226');
   rrect(ctx, x + 2, y + 22, 13, 14, 5, '#6b4226');
-  // Cuerpo
-  blob(ctx, (c) => {
+  // Cuerpo (con la bandera bordada si lleva "flag")
+  const body = (c) => {
     c.moveTo(x - 15, y - 6);
     c.quadraticCurveTo(x - 22, y + 24, x - 14, y + 27);
     c.lineTo(x + 14, y + 27);
     c.quadraticCurveTo(x + 22, y + 24, x + 15, y - 6);
     c.closePath();
-  }, tunic, { y0: y - 6, y1: y + 27 });
+  };
+  blob(ctx, body, flag ? FLAGS[flag].field : tunic, { y0: y - 6, y1: y + 27 });
+  if (flag) {
+    ctx.save();
+    ctx.beginPath(); body(ctx); ctx.clip();
+    nordicCross(ctx, x - 24, y - 8, 48, 38, flag, x - 4, y + 4, 7, { field: false });
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(x + 6, y - 8, 20, 38);
+    ctx.restore();
+    ctx.beginPath(); body(ctx); outline(ctx, 3);
+  }
   rrect(ctx, x - 17, y + 12, 34, 7, 3, '#4a2e1a', { lw: 2 });
   rrect(ctx, x - 4, y + 11, 8, 9, 2, '#e0b43a', { lw: 2 });
   // Cabeza
@@ -151,8 +162,16 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
       const b = Math.sin(t * 3) * 0.025;
       const restore = squash(ctx, x, foot, 1 - b, 1 + b);
       chibiViking(ctx, x - 6, y + 2, {
-        tunic: elite ? '#2e6aa8' : '#5f8f3a', beard: elite ? '#f0dc9a' : '#d98a3a', cloak: elite ? '#e0b43a' : '#9a4a2a', helm: elite ? '#e8c050' : undefined,
+        tunic: '#5f8f3a', flag: st.flag || 'se', beard: elite ? '#f0dc9a' : '#d98a3a', cloak: elite ? '#e0b43a' : '#6b4a30', helm: elite ? '#e8c050' : undefined,
         behind: () => {
+          // Banderita a la espalda (Suecia o Noruega según el carril)
+          rrect(ctx, x - 33, y - 62, 4, 74, 2, '#8a5a34', { lw: 2 });
+          ball(ctx, x - 31, y - 63, 3.5, 3.5, '#e0b43a', { lw: 1.5, hl: false });
+          ctx.save();
+          ctx.translate(x - 31, 0);
+          ctx.scale(-1, 1);
+          wavingFlag(ctx, 0, y - 60, 28, 19, st.flag || 'se', t);
+          ctx.restore();
           rrect(ctx, x - 30, y - 12, 11, 30, 4, '#7a4a28', { lw: 2.5 });
           for (let i = 0; i < 3; i++) stroke2(ctx, (c) => { c.moveTo(x - 27 + i * 3, y - 12); c.lineTo(x - 29 + i * 3, y - 22); }, '#f0f0f0', 2);
         },
@@ -190,9 +209,9 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
       // Cuartos pintados
       ctx.save();
       ctx.clip();
-      ctx.fillStyle = elite ? 'rgba(40,70,130,0.8)' : 'rgba(196,52,42,0.85)';
-      ctx.beginPath(); ctx.moveTo(x, y + 2); ctx.arc(x, y + 2, R + 3, -Math.PI / 2, 0); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x, y + 2); ctx.arc(x, y + 2, R + 3, Math.PI / 2, Math.PI); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = elite ? 1 : 0.9;
+      nordicCross(ctx, x - R - 4, y - R - 2, (R + 4) * 2, (R + 4) * 2, st.flag || 'se', x - 9, y + 2, 14, { field: !elite });
+      ctx.globalAlpha = 1;
       ctx.strokeStyle = 'rgba(80,40,15,0.35)'; ctx.lineWidth = 1.5;
       for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(x + i * 11, y - 40); ctx.lineTo(x + i * 11, y + 44); ctx.stroke(); }
       ctx.restore();
@@ -451,7 +470,7 @@ export function drawDefenderShape(ctx, type, x, y, t, st = {}) {
       ctx.strokeStyle = 'rgba(70,35,10,0.55)'; ctx.lineWidth = 2;
       for (const k of [12, 22]) { ctx.beginPath(); ctx.moveTo(x - 44, y + 4 + k * 0.4 + b); ctx.quadraticCurveTo(x, y + k + 14 + b, x + 44, y + 4 + k * 0.4 + b); ctx.stroke(); }
       // Escudos
-      const cols = elite ? ['#e0b43a', '#e0b43a', '#e0b43a', '#e0b43a', '#e0b43a'] : ['#c4342a', '#f0ead8', '#2e6aa8', '#e0b43a', '#3f8a4a'];
+      const cols = elite ? ['#e0b43a', '#e0b43a', '#e0b43a', '#e0b43a', '#e0b43a'] : ['#006aa7', '#ba0c2f', '#fecc00', '#ffffff', '#006aa7'];
       for (let i = 0; i < 5; i++) {
         const sx = x - 32 + i * 16;
         ball(ctx, sx, y + 8 + b, 7.5, 7.5, cols[i], { lw: 2 });

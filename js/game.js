@@ -63,7 +63,6 @@ export class Game {
     this.enemies = [];
     this.projectiles = [];
     this.embers = [];
-    this.corpses = [];
     this.texts = [];
     this.banners = [];
     this.particles.clear();
@@ -183,13 +182,13 @@ export class Game {
     }
 
     for (const d of this.defenders) d.update(dt, this);
+    this.applyMusicAura();
     for (const e of this.enemies) e.update(dt, this);
     for (const p of this.projectiles) p.update(dt, this);
     for (const r of this.ravens) r.update(dt, this);
     for (const em of this.embers) em.update(dt, this);
     this.particles.update(dt);
     for (const t of this.texts) { t.life -= dt; t.y -= 32 * dt; }
-    for (const c of this.corpses) c.life -= dt;
     for (let i = 0; i < this.laneFlash.length; i++) this.laneFlash[i] = Math.max(0, this.laneFlash[i] - dt);
 
     // Cuervos y salón
@@ -208,7 +207,6 @@ export class Game {
     this.projectiles = this.projectiles.filter((p) => !p.dead);
     this.embers = this.embers.filter((e) => !e.done);
     this.texts = this.texts.filter((t) => t.life > 0);
-    this.corpses = this.corpses.filter((c) => c.life > 0);
 
     // Victoria
     if (this.endTimer === null && this.waves.finished && this.enemies.every((e) => e.dead)) {
@@ -225,7 +223,7 @@ export class Game {
   //  Consultas para las entidades
   // ------------------------------------------------------------------
   hasEnemyAhead(lane, x) {
-    return this.enemies.some((e) => !e.dead && e.rising <= 0 && e.lane === lane && e.x > x - 10 && e.x < W - 15);
+    return this.enemies.some((e) => e.targetable && e.lane === lane && e.x > x - 10 && e.x < W - 15);
   }
 
   hasFireNear(r, c) {
@@ -251,15 +249,6 @@ export class Game {
       if (d.x < e.x + 5 && e.x - e.halfW <= d.x + 32) {
         if (!best || d.x > best.x) best = d;
       }
-    }
-    return best;
-  }
-
-  findCorpse(x, lane, range) {
-    let best = null, bd = Infinity;
-    for (const c of this.corpses) {
-      const d = Math.hypot(c.x - x, (c.lane - lane) * CONFIG.grid.cell);
-      if (d <= range && d < bd && c.x < W - 20) { best = c; bd = d; }
     }
     return best;
   }
@@ -344,10 +333,7 @@ export class Game {
     e.dead = true;
     e.deathTime = 0;
     this.particles.dust(e.x, e.y + 20, 10, '#cfd8e0');
-    if (e.cfg.corpse) {
-      this.corpses.push({ x: e.x, lane: e.lane, life: CONFIG.combat.corpseLifetime });
-      this.audio.play('draugrDeath');
-    }
+    this.audio.play('enemyDeath');
     if (e.isBoss) {
       for (let i = 0; i < 4; i++) this.particles.explosion(e.x + rand(-50, 50), e.y - rand(0, 160));
       this.particles.iceWave(e.x - 120, e.x + 120, e.y - 60);
@@ -356,19 +342,27 @@ export class Game {
     }
   }
 
-  resurrect(corpse, witch) {
-    this.corpses = this.corpses.filter((c) => c !== corpse);
-    const e = new Enemy('draugr', corpse.lane, corpse.x, this);
-    e.rising = 1;
-    this.enemies.push(e);
-    this.particles.souls(corpse.x, this.grid.laneY(corpse.lane));
-    // Rastro verde desde la bruja
-    const wy = this.grid.laneY(witch.lane) - 40;
-    const ty = this.grid.laneY(corpse.lane);
-    for (let i = 0; i <= 12; i++) {
-      const k = i / 12;
-      this.particles.add({ x: witch.x - 28 + (corpse.x - witch.x + 28) * k, y: wy + (ty - wy) * k, vx: 0, vy: -20,
-        life: 0.6 + k * 0.3, size: 3, size2: 0.5, color: '#7dff9a', glow: true });
+  /** La huldra duerme a un defensor durante unos segundos. */
+  charmDefender(d, huldra) {
+    d.charmTimer = huldra.cfg.charmDuration;
+    const hy = huldra.y - 40, ty = d.y - 20;
+    for (let i = 0; i <= 14; i++) {
+      const k = i / 14;
+      this.particles.add({ x: huldra.x - 20 + (d.x - huldra.x + 20) * k, y: hy + (ty - hy) * k - Math.sin(k * Math.PI) * 30,
+        vx: 0, vy: -15, life: 0.5 + k * 0.5, size: 3.5, size2: 0.5, color: '#ff9ad2', glow: true });
+    }
+    this.audio.play('charm');
+  }
+
+  /** Fossegrim: acelera a los enemigos cercanos con su música. */
+  applyMusicAura() {
+    const players = this.enemies.filter((e) => !e.dead && e.cfg.auraRange);
+    for (const e of this.enemies) {
+      e.musicBuff = 1;
+      for (const p of players) {
+        if (p === e || Math.abs(p.lane - e.lane) > 1) continue;
+        if (Math.abs(p.x - e.x) <= p.cfg.auraRange) { e.musicBuff = p.cfg.auraSpeed; break; }
+      }
     }
   }
 
@@ -481,8 +475,14 @@ export class Game {
     // Misma carta sobre un defensor igual: lo mejora
     const target = this.upgradeTarget(card.type, r, c);
     if (target) {
+      const upCost = cfg.upgrade.cost ?? cfg.cost;
+      if (this.emberCount < upCost) {
+        this.banner(`Necesitas ${upCost} brasas para mejorar`, 1.6, false, '#ffb36b');
+        card.shake = 0.3;
+        return;
+      }
       target.upgrade(this);
-      this.emberCount -= cfg.cost;
+      this.emberCount -= upCost;
       card.cooldown = card.max;
       this.selected = -1;
       this.particles.embers(target.x, target.y);
@@ -552,18 +552,6 @@ export class Game {
     if (zone.trees) this.bg.drawTrees(ctx, g.y - 6);
     g.drawGround(ctx, zone, t, this.k);
     g.drawHall(ctx, t);
-
-    // Restos de draugr (pueden resucitar)
-    for (const c of this.corpses) {
-      const y = g.laneY(c.lane) + 28;
-      ctx.globalAlpha = Math.min(1, c.life / 3) * 0.8;
-      ctx.fillStyle = '#c9c4b0';
-      ctx.beginPath(); ctx.ellipse(c.x, y, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#efe9d8';
-      ctx.beginPath(); ctx.arc(c.x - 8, y - 4, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillRect(c.x - 2, y - 3, 14, 3);
-      ctx.globalAlpha = 1;
-    }
 
     // Destello de carril congelado
     for (let r = 0; r < g.rows; r++) {
@@ -640,9 +628,11 @@ export class Game {
       ctx.textAlign = 'center';
       ctx.font = 'bold 15px Cinzel, serif';
       ctx.lineWidth = 4; ctx.strokeStyle = '#2a1a12';
-      ctx.strokeText('▲ MEJORAR', cx, cy + 44);
-      ctx.fillStyle = '#ffe07a';
-      ctx.fillText('▲ MEJORAR', cx, cy + 44);
+      const upCost = CONFIG.defenders[type].upgrade.cost;
+      const label = `▲ MEJORAR ${upCost}`;
+      ctx.strokeText(label, cx, cy + 44);
+      ctx.fillStyle = this.emberCount >= upCost ? '#ffe07a' : '#ff8a7a';
+      ctx.fillText(label, cx, cy + 44);
       return;
     }
     const ok = g.canPlace(type, cell.r, cell.c);

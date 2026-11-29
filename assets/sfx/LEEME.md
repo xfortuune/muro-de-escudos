@@ -10,10 +10,10 @@ Si falta alguno, el juego sigue funcionando en silencio.
 | `escarcha`         | La Völva dispara                      |
 | `explosion`        | Explota el barril de hidromiel        |
 | `cuerno`           | ¡Suena el cuerno de guerra!           |
-| `muerte_draugr`    | Muere un draugr                       |
+| `muerte_enemigo`   | Muere un enemigo                      |
 | `brasa`            | Recoges una brasa                     |
 | `colocar`          | Colocas un defensor                   |
-| `escudo_roto`      | Un draugr pierde el escudo            |
+| `escudo_roto`      | Un troll pierde el escudo             |
 | `cuervo`           | Despierta un cuervo de Odín           |
 | `embestida`        | Carga el reno de guerra               |
 | `congelar`         | El gigante congela un carril          |
@@ -24,3 +24,11 @@ Si falta alguno, el juego sigue funcionando en silencio.
 | `rugido_gigante`   | El gigante aparece, invoca o se enfurece |
 
 Los nombres se pueden cambiar en `js/config.js` → `audio.sfx`.
+
+Efectos de los enemigos del folclore:
+
+| Archivo   | Cuándo suena                              |
+|-----------|-------------------------------------------|
+| `hechizo` | La huldra duerme a un defensor            |
+| `salto`   | Un nisse salta por encima de un defensor  |
+| `excavar` | El lindorm sale de debajo de la tierra    |
