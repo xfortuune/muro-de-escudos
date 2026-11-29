@@ -1,4 +1,5 @@
 import { CONFIG } from './config.js';
+import { INK, ball, blob, eye, rrect } from './art.js';
 
 const TAU = Math.PI * 2;
 const SPRITE = { arrow: 'flecha', axe: 'hacha', frost: 'escarcha' };
@@ -52,20 +53,23 @@ export class Projectile {
     if (this.buffed) { ctx.shadowColor = '#ffd24a'; ctx.shadowBlur = 10; }
     switch (this.type) {
       case 'arrow':
-        ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = INK; ctx.lineWidth = 6;
         ctx.beginPath(); ctx.moveTo(x - 22, y); ctx.lineTo(x + 6, y); ctx.stroke();
-        ctx.fillStyle = '#c0c6cc';
-        ctx.beginPath(); ctx.moveTo(x + 12, y); ctx.lineTo(x + 3, y - 5); ctx.lineTo(x + 3, y + 5); ctx.fill();
-        ctx.fillStyle = '#e8e2d0';
-        ctx.beginPath(); ctx.moveTo(x - 22, y); ctx.lineTo(x - 28, y - 5); ctx.lineTo(x - 16, y); ctx.lineTo(x - 28, y + 5); ctx.fill();
+        ctx.strokeStyle = '#a0703e'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x - 22, y); ctx.lineTo(x + 6, y); ctx.stroke();
+        blob(ctx, (c) => { c.moveTo(x + 15, y); c.lineTo(x + 3, y - 6); c.lineTo(x + 3, y + 6); c.closePath(); }, '#c8d0d8', { y0: y - 6, y1: y + 6, lw: 2 });
+        blob(ctx, (c) => { c.moveTo(x - 18, y); c.lineTo(x - 29, y - 7); c.lineTo(x - 24, y); c.lineTo(x - 29, y + 7); c.closePath(); }, '#e04a3a', { y0: y - 7, y1: y + 7, lw: 2 });
         break;
       case 'axe':
         ctx.translate(x, y);
         ctx.rotate(this.t * 18);
-        ctx.strokeStyle = '#6b4529'; ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(0, -12); ctx.stroke();
-        ctx.fillStyle = '#c8d0d8';
-        ctx.beginPath(); ctx.moveTo(0, -14); ctx.quadraticCurveTo(14, -16, 13, -3); ctx.lineTo(0, -4); ctx.fill();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = INK; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(0, 13); ctx.lineTo(0, -12); ctx.stroke();
+        ctx.strokeStyle = '#8a5530'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(0, 13); ctx.lineTo(0, -12); ctx.stroke();
+        blob(ctx, (c) => { c.moveTo(0, -16); c.quadraticCurveTo(17, -18, 16, -3); c.quadraticCurveTo(8, -6, 0, -5); c.closePath(); }, '#d0d8e0', { y0: -18, y1: -3, lw: 2.5 });
         break;
       case 'frost': {
         ctx.globalCompositeOperation = 'lighter';
@@ -131,10 +135,8 @@ export class Raven {
     if (game.sprites.draw(ctx, 'cuervo', anim, this.t, x, y - 10, 70)) return;
     if (!this.flying) {
       // Poste
-      ctx.fillStyle = '#5a3a22';
-      ctx.fillRect(x - 4, y - 8, 8, 44);
-      ctx.fillStyle = '#c9a227';
-      ctx.fillRect(x - 6, y - 10, 12, 4);
+      rrect(ctx, x - 5, y - 8, 10, 44, 3, '#7a4e2c', { lw: 2.5 });
+      rrect(ctx, x - 9, y - 12, 18, 6, 3, '#e0b43a', { lw: 2.5 });
       drawRaven(ctx, x, y - 22, this.t, false);
     } else {
       // Brillo dorado
@@ -152,26 +154,22 @@ export function drawRaven(ctx, x, y, t, flying, scale = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
-  ctx.fillStyle = '#15161c';
+  const black = '#2a2c3a';
   if (flying) {
     const f = Math.sin(t * 25) * 18;
-    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(-14, -20 - f, -32, -14 - f); ctx.quadraticCurveTo(-16, -4, -2, 2); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(-14, 20 + f * 0.4, -30, 14 + f * 0.4); ctx.quadraticCurveTo(-16, 6, -2, 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(0, 0, 16, 7, 0, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(14, -3, 7, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#3a3a3a';
-    ctx.beginPath(); ctx.moveTo(19, -4); ctx.lineTo(30, -1); ctx.lineTo(19, 1); ctx.fill();
-    ctx.fillStyle = '#ffd24a';
-    ctx.fillRect(14, -6, 2.5, 2.5);
+    blob(ctx, (c) => { c.moveTo(-6, 0); c.quadraticCurveTo(-14, -22 - f, -34, -16 - f); c.quadraticCurveTo(-18, -6, -2, 2); c.closePath(); }, black, { y0: -30, y1: 2, lw: 2.5 });
+    ball(ctx, 0, 0, 17, 8, black, { lw: 2.5 });
+    blob(ctx, (c) => { c.moveTo(-6, 2); c.quadraticCurveTo(-14, 20 + f * 0.4, -30, 14 + f * 0.4); c.quadraticCurveTo(-16, 8, -2, 4); c.closePath(); }, black, { y0: 0, y1: 20, lw: 2.5 });
+    ball(ctx, 15, -4, 8, 7.5, black, { lw: 2.5 });
+    blob(ctx, (c) => { c.moveTo(21, -6); c.lineTo(33, -2); c.lineTo(21, 1); c.closePath(); }, '#e0b43a', { y0: -6, y1: 1, lw: 2 });
+    eye(ctx, 16, -7, 3.2, { lookX: 0.8, iris: '#ffd24a', pupilScale: 0.35, lw: 1.5 });
   } else {
     const b = Math.sin(t * 2) * 1.5;
-    ctx.beginPath(); ctx.ellipse(0, 4 + b, 10, 13, 0.3, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-6, 12 + b); ctx.lineTo(-14, 22 + b); ctx.lineTo(-2, 16 + b); ctx.fill();
-    ctx.beginPath(); ctx.arc(5, -8 + b, 7, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#3a3a3a';
-    ctx.beginPath(); ctx.moveTo(10, -9 + b); ctx.lineTo(19, -6 + b); ctx.lineTo(10, -4 + b); ctx.fill();
-    ctx.fillStyle = '#ffd24a';
-    ctx.fillRect(6, -11 + b, 2.5, 2.5);
+    blob(ctx, (c) => { c.moveTo(-6, 12 + b); c.lineTo(-15, 23 + b); c.lineTo(-1, 17 + b); c.closePath(); }, black, { y0: 12, y1: 23, lw: 2 });
+    ball(ctx, 0, 4 + b, 11, 14, black, { lw: 2.5, rot: 0.3 });
+    ball(ctx, 5, -9 + b, 8.5, 8, black, { lw: 2.5 });
+    blob(ctx, (c) => { c.moveTo(11, -10 + b); c.lineTo(22, -6 + b); c.lineTo(11, -4 + b); c.closePath(); }, '#e0b43a', { y0: -10, y1: -4, lw: 2 });
+    eye(ctx, 6, -11 + b, 3.4, { lookX: 0.8, iris: '#ffd24a', pupilScale: 0.35, lw: 1.5 });
   }
   ctx.restore();
 }

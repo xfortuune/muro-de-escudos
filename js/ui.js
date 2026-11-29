@@ -5,6 +5,7 @@ import { drawEnemyShape } from './enemies.js';
 import { drawEmberIcon, EMBER_COUNTER } from './resources.js';
 import { drawRaven } from './projectiles.js';
 import { WaveManager } from './waves.js';
+import { INK, shade } from './art.js';
 
 const W = CONFIG.canvas.width;
 const H = CONFIG.canvas.height;
@@ -25,12 +26,14 @@ class HUD {
   cardRect(i) { return { x: this.cardX0 + i * this.cardGap, y: 10, w: this.cardW, h: this.cardH }; }
   axeRect(n) { return { x: this.cardX0 + n * this.cardGap + 8, y: 22, w: 72, h: 94 }; }
   pauseRect() { return { x: 1210, y: 14, w: 56, h: 56 }; }
+  speedRect() { return { x: 1144, y: 14, w: 56, h: 56 }; }
 
   hit(x, y, game) {
     const inside = (r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
     for (let i = 0; i < game.cards.length; i++) if (inside(this.cardRect(i))) return { kind: 'card', index: i };
     if (inside(this.axeRect(game.cards.length))) return { kind: 'axe' };
     if (inside(this.pauseRect())) return { kind: 'pause' };
+    if (inside(this.speedRect())) return { kind: 'speed' };
     if (inside({ x: 0, y: 0, w: this.cardX0 + game.cards.length * this.cardGap + 90, h: 135 })) return { kind: 'bar' };
     return null;
   }
@@ -40,13 +43,21 @@ class HUD {
     // Panel superior
     const n = game.cards.length;
     const panelW = this.cardX0 + n * this.cardGap + 90;
-    ctx.fillStyle = 'rgba(28,20,14,0.82)';
-    roundRect(ctx, 4, 4, panelW, 130, 12); ctx.fill();
-    ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    roundRect(ctx, 6, 8, panelW, 130, 14); ctx.fill();
+    const pg = ctx.createLinearGradient(0, 4, 0, 134);
+    pg.addColorStop(0, '#8a5a34'); pg.addColorStop(1, '#5a3a22');
+    ctx.fillStyle = pg;
+    roundRect(ctx, 4, 4, panelW, 130, 14); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,20,8,0.35)'; ctx.lineWidth = 1.5;
+    for (let py = 30; py < 130; py += 26) { ctx.beginPath(); ctx.moveTo(10, py); ctx.lineTo(panelW, py); ctx.stroke(); }
+    roundRect(ctx, 4, 4, panelW, 130, 14);
+    ctx.strokeStyle = INK; ctx.lineWidth = 3.5; ctx.stroke();
 
     // Contador de brasas
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillStyle = 'rgba(30,15,5,0.55)';
     roundRect(ctx, 12, 12, 102, 114, 10); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
     const pulse = game.emberPulse > 0 ? 1 + game.emberPulse : 1;
     drawEmberIcon(ctx, EMBER_COUNTER.x, EMBER_COUNTER.y, 1.15 * pulse, t);
     ctx.textAlign = 'center';
@@ -69,12 +80,28 @@ class HUD {
 
     // Pausa
     const pr = this.pauseRect();
-    ctx.fillStyle = 'rgba(28,20,14,0.82)';
-    ctx.beginPath(); ctx.arc(pr.x + 28, pr.y + 28, 26, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#f2e6c9';
-    ctx.fillRect(pr.x + 19, pr.y + 17, 6, 22);
-    ctx.fillRect(pr.x + 31, pr.y + 17, 6, 22);
+    roundButton(ctx, pr.x + 28, pr.y + 28, 26, '#6b4a30');
+    ctx.fillStyle = '#fff6dc';
+    ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    for (const dx of [17, 31]) { ctx.beginPath(); ctx.roundRect(pr.x + dx, pr.y + 16, 8, 24, 2); ctx.fill(); ctx.stroke(); }
+
+    // Velocidad x1 / x2
+    const sr = this.speedRect();
+    const fast = game.speed > 1;
+    roundButton(ctx, sr.x + 28, sr.y + 28, 26, fast ? '#d2802a' : '#6b4a30');
+    ctx.fillStyle = '#fff6dc';
+    ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    for (const dx of [-9, 3]) {
+      ctx.beginPath();
+      ctx.moveTo(sr.x + 28 + dx, sr.y + 17); ctx.lineTo(sr.x + 28 + dx + 12, sr.y + 28); ctx.lineTo(sr.x + 28 + dx, sr.y + 39);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.textAlign = 'center';
+    ctx.font = `bold 13px ${BODY_FONT}`;
+    ctx.lineWidth = 3; ctx.strokeStyle = INK;
+    ctx.strokeText(fast ? 'x2' : 'x1', sr.x + 28, sr.y + 66);
+    ctx.fillStyle = fast ? '#ffd86b' : '#f2e6c9';
+    ctx.fillText(fast ? 'x2' : 'x1', sr.x + 28, sr.y + 66);
 
     // Nombre del nivel
     ctx.textAlign = 'right';
@@ -82,7 +109,7 @@ class HUD {
     ctx.fillStyle = '#f2e6c9';
     ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 4;
     const label = `${game.level.id} · ${game.level.name}`;
-    ctx.strokeText(label, 1198, 50); ctx.fillText(label, 1198, 50);
+    ctx.strokeText(label, 1132, 50); ctx.fillText(label, 1132, 50);
 
     // Barra del jefe
     if (game.boss && !game.boss.removed) this.drawBossBar(ctx, game.boss);
@@ -120,31 +147,49 @@ class HUD {
     const y = r.y - (selected ? 6 : 0);
     ctx.save();
     ctx.translate(dx, 0);
-    // Marco
+    // Sombra
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    roundRect(ctx, r.x + 2, y + 4, r.w, r.h, 10); ctx.fill();
+    // Sobre de pergamino
     const g = ctx.createLinearGradient(0, y, 0, y + r.h);
-    g.addColorStop(0, '#e9dcc0'); g.addColorStop(1, '#bfa77c');
+    g.addColorStop(0, '#fbf0d2'); g.addColorStop(1, '#d9bf8a');
     ctx.fillStyle = g;
-    roundRect(ctx, r.x, y, r.w, r.h, 9); ctx.fill();
-    ctx.strokeStyle = selected ? '#ffd24a' : '#5a3a22';
-    ctx.lineWidth = selected ? 4 : 2;
-    ctx.stroke();
-    // Icono
+    roundRect(ctx, r.x, y, r.w, r.h, 10); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+    // Banda de color según el tipo
+    const band = { producer: '#e8742a', shooter: '#4f8a3a', wall: '#7b8794', bomb: '#c4342a', charger: '#a0602e', aura: '#d4a83a', platform: '#2e6aa8' }[cfg.kind] || '#7b8794';
     ctx.save();
-    roundRect(ctx, r.x + 4, y + 4, r.w - 8, r.h - 34, 7); ctx.clip();
-    ctx.fillStyle = '#d7e4f0';
-    ctx.fillRect(r.x + 4, y + 4, r.w - 8, r.h - 34);
-    ctx.translate(r.x + r.w / 2, y + 48);
-    ctx.scale(0.62, 0.62);
+    roundRect(ctx, r.x, y, r.w, r.h, 10); ctx.clip();
+    ctx.fillStyle = band;
+    ctx.fillRect(r.x, y, r.w, 10);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(r.x, y + 1, r.w, 3);
+    ctx.restore();
+    // Ventana del icono
+    ctx.save();
+    roundRect(ctx, r.x + 6, y + 14, r.w - 12, r.h - 46, 8);
+    const wg = ctx.createRadialGradient(r.x + r.w / 2, y + 40, 4, r.x + r.w / 2, y + 48, 50);
+    wg.addColorStop(0, '#f2f8ff'); wg.addColorStop(1, '#a9c3dc');
+    ctx.fillStyle = wg; ctx.fill();
+    ctx.strokeStyle = 'rgba(42,26,18,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.clip();
+    ctx.translate(r.x + r.w / 2, y + 50);
+    ctx.scale(0.56, 0.56);
     if (!game.sprites.draw(ctx, c.type, 'idle', game.time, 0, 0, 120)) drawDefenderShape(ctx, c.type, 0, 0, game.time, {});
     ctx.restore();
     // Coste
     ctx.fillStyle = '#3a2a1e';
-    roundRect(ctx, r.x + 6, y + r.h - 27, r.w - 12, 21, 6); ctx.fill();
-    drawEmberIcon(ctx, r.x + 20, y + r.h - 16, 0.42, 0);
+    roundRect(ctx, r.x + 6, y + r.h - 28, r.w - 12, 22, 7); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+    drawEmberIcon(ctx, r.x + 20, y + r.h - 17, 0.42, 0);
     ctx.textAlign = 'center';
     ctx.font = `bold 15px ${BODY_FONT}`;
-    ctx.fillStyle = affordable ? '#ffd86b' : '#d26b5a';
+    ctx.fillStyle = affordable ? '#ffd86b' : '#ff8a7a';
     ctx.fillText(cfg.cost, r.x + r.w / 2 + 8, y + r.h - 11);
+    if (selected) {
+      ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 4;
+      roundRect(ctx, r.x - 2, y - 2, r.w + 4, r.h + 4, 12); ctx.stroke();
+    }
     // Oscurecida si no está disponible
     if (!affordable || !ready) {
       ctx.fillStyle = 'rgba(10,10,20,0.45)';
@@ -159,7 +204,7 @@ class HUD {
   }
 
   drawBossBar(ctx, boss) {
-    const x = 790, y = 78, w = 400, h = 22;
+    const x = 772, y = 90, w = 356, h = 22;
     ctx.fillStyle = 'rgba(10,10,25,0.75)';
     roundRect(ctx, x - 6, y - 26, w + 12, h + 34, 8); ctx.fill();
     ctx.textAlign = 'center';
@@ -573,6 +618,18 @@ function iconCanvas(size, draw) {
   ctx.scale(dpr, dpr);
   draw(ctx);
   return c;
+}
+
+function roundButton(ctx, x, y, r, color) {
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.arc(x + 2, y + 3, r, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.4, 2, x, y, r * 1.1);
+  g.addColorStop(0, shade(color, 0.35)); g.addColorStop(1, shade(color, -0.3));
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = '#e0b43a'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x, y, r - 4, 0, Math.PI * 2); ctx.stroke();
 }
 
 export function roundRect(ctx, x, y, w, h, r) {

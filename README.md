@@ -26,6 +26,7 @@ Alternativas: `python -m http.server 8000` o la extensión *Live Server* de VS C
 | Quitar defensor | Icono de hacha y luego el defensor | — |
 | Cancelar selección | Clic derecho | `Esc` |
 | Pausa | Botón de pausa | `P` |
+| Velocidad x1 / x2 | Botón ▶▶ junto a la pausa | `F` |
 
 ## Estructura
 
@@ -44,6 +45,8 @@ js/
   resources.js    brasas
   waves.js        WaveManager
   effects.js      partículas, aurora, montañas, nieve, niebla, tintes
+  art.js          kit de dibujo cartoon (contorno, sombreado, ojos, squash & stretch)
+  art-defenders.js / art-enemies.js  dibujos de sustitución mientras no haya sprites
   sprites.js      cargador de hojas de sprites
   audio.js        efectos (Web Audio) y música
   storage.js      guardado en localStorage

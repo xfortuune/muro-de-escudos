@@ -110,6 +110,8 @@ export function drawEmberIcon(ctx, x, y, s = 1, t = 0) {
     ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
   }
   ctx.closePath(); ctx.fill();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 2.5 * s; ctx.stroke();
   ctx.fillStyle = '#ffd86b';
   ctx.beginPath(); ctx.arc(x - 2 * s, y - 2 * s, 6 * s, 0, TAU); ctx.fill();
   ctx.fillStyle = '#fff6d0';

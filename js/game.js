@@ -38,6 +38,12 @@ export class Game {
     this.hover = null;
     this.shakeT = 0;
     this.shakeI = 0;
+    this.speed = 1; // velocidad de juego (x1 / x2)
+  }
+
+  toggleSpeed() {
+    this.speed = this.speed === 1 ? 2 : 1;
+    this.audio.play('click');
   }
 
   init() {
@@ -135,7 +141,10 @@ export class Game {
     this.time += dt;
     this.bg.update(dt);
     if (this.shakeT > 0) this.shakeT -= dt;
-    if (this.state === 'playing') this.updatePlaying(dt);
+    if (this.state === 'playing') {
+      // A x2 se hacen dos pasos de simulación para no perder precisión en las colisiones
+      for (let i = 0; i < this.speed && this.state === 'playing'; i++) this.updatePlaying(dt);
+    }
   }
 
   updatePlaying(dt) {
@@ -436,6 +445,8 @@ export class Game {
         this.audio.play('click');
       } else if (hit.kind === 'pause') {
         this.togglePause();
+      } else if (hit.kind === 'speed') {
+        this.toggleSpeed();
       }
       return;
     }
@@ -504,7 +515,7 @@ export class Game {
     this.bg.drawAurora(ctx, g.y);
     this.bg.drawMountains(ctx, zone, g.y - 6);
     if (zone.trees) this.bg.drawTrees(ctx, g.y - 6);
-    g.drawGround(ctx, zone, t);
+    g.drawGround(ctx, zone, t, this.k);
     g.drawHall(ctx, t);
 
     // Restos de draugr (pueden resucitar)

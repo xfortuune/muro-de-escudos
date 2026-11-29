@@ -54,6 +54,8 @@ window.addEventListener('pointerdown', () => game.audio.unlock(), { once: false,
 window.addEventListener('keydown', (e) => {
   if (e.key === 'p' || e.key === 'P') {
     game.togglePause();
+  } else if ((e.key === 'f' || e.key === 'F') && game.state === 'playing') {
+    game.toggleSpeed();
   } else if (e.key === 'Escape') {
     if (game.state === 'playing' && (game.selected >= 0 || game.tool)) { game.selected = -1; game.tool = null; }
     else game.togglePause();
