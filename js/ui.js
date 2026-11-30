@@ -339,11 +339,13 @@ export class UI {
           <button class="btn big" id="b-play">Jugar</button>
           <button class="btn" id="b-options">Opciones</button>
           <button class="btn" id="b-credits">Créditos</button>
+          <button class="btn" id="b-full">${fullscreenLabel()}</button>
         </div>
       </div>`, 'center');
     this.on('#b-play', () => this.showMap());
     this.on('#b-options', () => this.showOptions(() => this.showMenu()));
     this.on('#b-credits', () => this.showCredits());
+    this.on('#b-full', (e) => toggleFullscreen(e.target));
   }
 
   showCredits() {
@@ -370,6 +372,7 @@ export class UI {
         <label class="row check"><input type="checkbox" id="o-dmg" ${s.damageNumbers ? 'checked' : ''}> Números de daño</label>
         <label class="row check"><input type="checkbox" id="o-shake" ${s.shake ? 'checked' : ''}> Temblor de pantalla</label>
         <div class="buttons">
+          <button class="btn" id="o-full">${fullscreenLabel()}</button>
           <button class="btn danger" id="o-reset">Borrar partida</button>
           <button class="btn" id="b-back">Volver</button>
         </div>
@@ -380,6 +383,7 @@ export class UI {
     this.el.querySelector('#o-sfx').addEventListener('input', (e) => { this.game.audio.setSfxVolume(+e.target.value); save(); });
     this.el.querySelector('#o-dmg').addEventListener('change', (e) => { s.damageNumbers = e.target.checked; save(); });
     this.el.querySelector('#o-shake').addEventListener('change', (e) => { s.shake = e.target.checked; save(); });
+    this.on('#o-full', (e) => toggleFullscreen(e.target));
     let armed = false;
     this.on('#o-reset', (e) => {
       if (!armed) {
@@ -611,6 +615,19 @@ export class UI {
 // =====================================================================
 //  Utilidades
 // =====================================================================
+/** Pantalla completa del navegador (oculta pestañas y barras). */
+function fullscreenLabel() {
+  return document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
+}
+
+function toggleFullscreen(button) {
+  try {
+    const done = () => { if (button) button.textContent = fullscreenLabel(); };
+    if (document.fullscreenElement) document.exitFullscreen?.().then(done, done);
+    else document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(done, done);
+  } catch { /* el navegador no lo permite (p. ej. iPhone) */ }
+}
+
 function iconCanvas(size, draw) {
   const c = document.createElement('canvas');
   const dpr = Math.min(2, window.devicePixelRatio || 1) * 1.5;

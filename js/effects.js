@@ -1,4 +1,5 @@
 import { CONFIG } from './config.js';
+import { shade, rrect, blob } from './art.js';
 
 /** Generador pseudoaleatorio con semilla (para decoración estable). */
 export function seeded(seed) {
@@ -326,6 +327,111 @@ export class Background {
       g.addColorStop(1, 'rgba(210,220,235,0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  /**
+   * Fondo de batalla a pantalla completa (v = zona visible: w, h, ox, oy).
+   * El mundo de 1280x720 se dibuja después encima, centrado; aquí se
+   * prolongan cielo, aurora, montañas, valla y suelo nevado hasta los bordes.
+   */
+  drawBackdrop(ctx, zone, v, horizon) {
+    const hz = v.oy + horizon;                 // horizonte en coordenadas de pantalla
+    const sx = v.w / CONFIG.canvas.width;      // estiramiento horizontal del cielo
+    // Cielo
+    const g = ctx.createLinearGradient(0, 0, 0, hz);
+    g.addColorStop(0, zone.sky[0]);
+    g.addColorStop(0.6, zone.sky[1]);
+    g.addColorStop(1, zone.sky[2]);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, v.w, hz + 2);
+    ctx.fillStyle = '#ffffff';
+    for (const s of this.stars) {
+      const y = s.y * (hz / CONFIG.canvas.height) * 1.4;
+      if (y > hz - 20) continue;
+      ctx.globalAlpha = 0.4 + Math.sin(this.t * 2 + s.p) * 0.3;
+      ctx.fillRect(s.x * sx, y, s.r, s.r);
+    }
+    ctx.globalAlpha = 1;
+    // Aurora, montañas y árboles estirados a lo ancho
+    ctx.save();
+    ctx.translate(0, v.oy);
+    ctx.scale(sx, 1);
+    this.drawAurora(ctx, horizon);
+    this.drawMountains(ctx, zone, horizon - 6);
+    if (zone.trees) this.drawTrees(ctx, horizon - 6);
+    ctx.restore();
+
+    // Suelo exterior nevado
+    const og = ctx.createLinearGradient(0, hz - 12, 0, v.h);
+    og.addColorStop(0, shade(zone.outside, 0.15));
+    og.addColorStop(1, shade(zone.outside, -0.12));
+    ctx.fillStyle = og;
+    ctx.fillRect(0, hz - 12, v.w, v.h - hz + 12);
+
+    // Valla del fondo, alineada con la del tablero (postes cada 34 px)
+    const top = hz - 40, bottom = hz - 2;
+    const wood = zone.darkness ? '#6b4a32' : '#9a6a40';
+    rrect(ctx, -10, top + 10, v.w + 20, 8, 3, shade(wood, -0.1), { lw: 2.5 });
+    rrect(ctx, -10, top + 24, v.w + 20, 8, 3, shade(wood, -0.1), { lw: 2.5 });
+    const first = ((v.ox + 112) % 34) - 34;
+    for (let x = first; x < v.w + 34; x += 34) {
+      const h = bottom - top - 2;
+      blob(ctx, (c) => {
+        c.moveTo(x - 8, bottom); c.lineTo(x - 8, bottom - h + 8); c.lineTo(x, bottom - h);
+        c.lineTo(x + 8, bottom - h + 8); c.lineTo(x + 8, bottom); c.closePath();
+      }, wood, { y0: bottom - h, y1: bottom, lw: 2.5 });
+      blob(ctx, (c) => {
+        c.moveTo(x - 8, bottom - h + 9); c.lineTo(x, bottom - h - 2); c.lineTo(x + 8, bottom - h + 9);
+        c.quadraticCurveTo(x, bottom - h + 5, x - 8, bottom - h + 9); c.closePath();
+      }, '#ffffff', { lw: 0, fill: '#f6fbff' });
+    }
+    // Banco de nieve
+    ctx.beginPath();
+    ctx.moveTo(0, hz + 4);
+    for (let x = 0; x <= v.w; x += 24) ctx.quadraticCurveTo(x + 12, hz - 18 + Math.sin(x) * 3, x + 24, hz - 4);
+    ctx.lineTo(v.w, hz + 4);
+    ctx.closePath();
+    ctx.fillStyle = '#f6fbff';
+    ctx.fill();
+
+    // Pinos nevados en los márgenes
+    const rnd = seeded(31);
+    for (let i = 0; i < 40; i++) {
+      const x = rnd() * v.w, y = hz + 30 + rnd() * (v.h - hz - 60);
+      const inWorld = x > v.ox - 20 && x < v.ox + CONFIG.canvas.width + 20 && y < v.oy + CONFIG.canvas.height;
+      if (inWorld) continue;
+      for (let j = 0; j < 3; j++) {
+        const w = 18 - j * 4, yy = y - j * 11;
+        blob(ctx, (c) => { c.moveTo(x - w, yy); c.lineTo(x, yy - 18); c.lineTo(x + w, yy); c.closePath(); }, '#3f6b5a', { y0: yy - 18, y1: yy, lw: 2.5 });
+        blob(ctx, (c) => { c.moveTo(x - w * 0.5, yy - 9); c.lineTo(x, yy - 18); c.lineTo(x + w * 0.5, yy - 9); c.closePath(); }, '#ffffff', { lw: 0, fill: '#f6fbff' });
+      }
+      rrect(ctx, x - 3, y, 6, 8, 2, '#7a4a28', { lw: 2 });
+    }
+
+    // Franja inferior (donde va la barra de progreso)
+    const by = v.oy + 650, bh = 70;
+    const bg = ctx.createLinearGradient(0, by, 0, by + bh);
+    bg.addColorStop(0, 'rgba(30,40,60,0.35)');
+    bg.addColorStop(1, 'rgba(30,40,60,0.6)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, by, v.w, bh);
+    if (v.h > by + bh) {
+      // Por debajo, otra vez nieve (pantallas más altas que 16:9)
+      ctx.fillStyle = '#f6fbff';
+      ctx.beginPath();
+      ctx.moveTo(0, by + bh);
+      for (let x = 0; x <= v.w; x += 30) ctx.quadraticCurveTo(x + 15, by + bh + 10, x + 30, by + bh);
+      ctx.lineTo(v.w, by + bh + 6);
+      ctx.lineTo(0, by + bh + 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Oscuridad de la zona (el bosque es más oscuro)
+    if (zone.darkness) {
+      ctx.fillStyle = `rgba(5,10,25,${zone.darkness})`;
+      ctx.fillRect(0, hz - 10, v.w, v.h - hz + 10);
     }
   }
 

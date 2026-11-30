@@ -49,13 +49,17 @@ html, body {
 }
 #overlay.active { pointer-events: auto; }
 
+/* Las pantallas ocupan el área de 1280x720 centrada; el resto es fondo */
 .screen {
   position: absolute;
-  inset: 0;
+  left: var(--ox, 0px);
+  top: var(--oy, 0px);
+  width: 1280px;
+  height: 720px;
   animation: fade 0.25s ease-out;
 }
 .screen.center { display: flex; align-items: center; justify-content: center; }
-.screen.dim { background: rgba(4, 7, 15, 0.55); }
+.screen.dim { background: rgba(4, 7, 15, 0.55); box-shadow: 0 0 0 4000px rgba(4, 7, 15, 0.55); }
 
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 

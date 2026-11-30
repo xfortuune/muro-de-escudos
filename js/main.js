@@ -11,17 +11,29 @@ const game = new Game(canvas, overlay);
 window.__game = game; // útil para depurar desde la consola
 
 // ---------------------------------------------------------------------
-//  Escalado responsive: el escenario lógico de 1280x720 se adapta a la
-//  ventana manteniendo la proporción; el canvas usa la resolución real.
+//  Pantalla completa sin franjas: el escenario lógico (1280x720) se
+//  agranda por los lados o por arriba/abajo hasta tener la misma forma
+//  que la ventana. El tablero queda centrado y el fondo (cielo, montañas,
+//  suelo) se prolonga hasta los bordes.
 // ---------------------------------------------------------------------
 function resize() {
   const vw = window.innerWidth || W, vh = window.innerHeight || H;
-  const s = Math.min(vw / W, vh / H);
+  const aspect = vw / vh;
+  const vwL = Math.max(W, H * aspect);   // ancho lógico visible
+  const vhL = Math.max(H, W / aspect);   // alto lógico visible
+  const s = vw / vwL;                    // == vh / vhL
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  stage.style.transform = `translate(${(vw - W * s) / 2}px, ${(vh - H * s) / 2}px) scale(${s})`;
-  canvas.width = Math.max(1, Math.round(W * s * dpr));
-  canvas.height = Math.max(1, Math.round(H * s * dpr));
-  game.k = canvas.width / W;
+  game.view = { w: vwL, h: vhL, ox: (vwL - W) / 2, oy: (vhL - H) / 2 };
+  stage.style.width = `${vwL}px`;
+  stage.style.height = `${vhL}px`;
+  stage.style.transform = `scale(${s})`;
+  canvas.style.width = `${vwL}px`;
+  canvas.style.height = `${vhL}px`;
+  canvas.width = Math.max(1, Math.round(vwL * s * dpr));
+  canvas.height = Math.max(1, Math.round(vhL * s * dpr));
+  game.k = canvas.width / vwL;
+  stage.style.setProperty('--ox', `${game.view.ox}px`);
+  stage.style.setProperty('--oy', `${game.view.oy}px`);
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
@@ -32,7 +44,11 @@ resize();
 // ---------------------------------------------------------------------
 function toLogical(e) {
   const r = canvas.getBoundingClientRect();
-  return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+  const v = game.view;
+  return {
+    x: ((e.clientX - r.left) / r.width) * v.w - v.ox,
+    y: ((e.clientY - r.top) / r.height) * v.h - v.oy,
+  };
 }
 
 canvas.addEventListener('pointerdown', (e) => {

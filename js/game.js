@@ -39,6 +39,8 @@ export class Game {
     this.shakeT = 0;
     this.shakeI = 0;
     this.speed = 1; // velocidad de juego (x1 / x2)
+    // Zona visible en coordenadas lógicas (main.js la actualiza al redimensionar)
+    this.view = { w: W, h: H, ox: 0, oy: 0 };
   }
 
   toggleSpeed() {
@@ -531,25 +533,41 @@ export class Game {
   // ------------------------------------------------------------------
   render() {
     const ctx = this.ctx;
+    const v = this.view;
     ctx.setTransform(this.k, 0, 0, this.k, 0, 0);
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0, 0, v.w, v.h);
     ctx.save();
     if (this.shakeT > 0) {
       const s = this.shakeI * Math.min(1, this.shakeT * 3);
       ctx.translate(rand(-s, s), rand(-s, s));
     }
     const inBattle = this.level && ['playing', 'paused', 'victory', 'defeat'].includes(this.state);
-    if (inBattle) this.renderBattle(ctx);
-    else this.bg.drawMenu(ctx, CONFIG.zones[this.ui.menuZone || 'aldea']);
+    if (inBattle) {
+      // Fondo a pantalla completa y, encima, el mundo de 1280x720 centrado
+      this.bg.drawBackdrop(ctx, this.zone, v, this.grid.y);
+      ctx.save();
+      ctx.translate(v.ox, v.oy);
+      this.renderBattle(ctx);
+      ctx.restore();
+      ctx.save();
+      ctx.scale(v.w / W, v.h / H);
+      this.bg.drawSnow(ctx, 0.75);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(v.ox, v.oy);
+      this.ui.hud.draw(ctx, this);
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.scale(v.w / W, v.h / H);
+      this.bg.drawMenu(ctx, CONFIG.zones[this.ui.menuZone || 'aldea']);
+      ctx.restore();
+    }
     ctx.restore();
   }
 
   renderBattle(ctx) {
     const g = this.grid, zone = this.zone, t = this.time;
-    this.bg.drawSky(ctx, zone, g.y);
-    this.bg.drawAurora(ctx, g.y);
-    this.bg.drawMountains(ctx, zone, g.y - 6);
-    if (zone.trees) this.bg.drawTrees(ctx, g.y - 6);
     g.drawGround(ctx, zone, t, this.k);
     g.drawHall(ctx, t);
 
@@ -597,9 +615,6 @@ export class Game {
       ctx.fillText(tx.text, tx.x, tx.y);
     }
     ctx.globalAlpha = 1;
-
-    this.bg.drawSnow(ctx, 0.75);
-    this.ui.hud.draw(ctx, this);
   }
 
   drawPlacementPreview(ctx) {
