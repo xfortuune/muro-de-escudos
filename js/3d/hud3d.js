@@ -28,7 +28,7 @@ export class Hud {
     const q = (s) => root.querySelector(s), press = (el, fn) => el.addEventListener('click', () => { game.audio.unlock(); if (game.state === 'playing' && !game.cine) fn(); });
     this.el = { embers: q('.h-embers'), num: q('.h-embers b'), cards: q('.h-cards'), axe: q('.h-axe'), name: q('.h-name'), speed: q('.h-speed'), pause: q('.h-pause'), boss: q('.h-boss'), ravens: q('.h-ravens'), cold: q('.h-cold'), gods: q('.h-gods'), prog: q('.h-prog'), bar: q('.h-bar'), msg: q('.h-msg'), banners: q('.h-banners'), menu: q('.h-menu'), cine: q('.h-cine') };
     press(this.el.axe, () => game.pressHud({ kind: 'axe' })); press(this.el.speed, () => game.toggleSpeed()); press(this.el.pause, () => game.togglePause());
-    const m = this.el.menu; m.addEventListener('pointerenter', () => { this.over = true; }); m.addEventListener('pointerleave', (e) => { if (e.pointerType === 'touch') return; this.over = false; if (e.relatedTarget?.id !== 'view') game.hover = null; });
+    const m = this.el.menu; m.addEventListener('pointerenter', () => { this.over = true; }); m.addEventListener('pointerleave', () => { this.over = false; });
     this.press = press;
   }
 

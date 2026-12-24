@@ -25,7 +25,7 @@ Alternativas: `python -m http.server 8000` o la extensión *Live Server* de VS C
 |---|---|---|
 | Recoger brasa | Pasar el cursor o el dedo por encima | — |
 | Colocar defensor | Clic en la carta y luego en una casilla | `1`–`6` eligen carta |
-| Mejorar defensor | Cursor encima (o tocarlo) y elegir una variante | — |
+| Mejorar defensor | Clic en él (o tocarlo) y elegir una variante | — |
 | Poder de un dios | Botón de abajo y luego carril o casilla | `Q` `W` `E` |
 | Quitar defensor | Icono de hacha y luego el defensor | — |
 | Cancelar selección | Clic derecho | `Esc` |
@@ -36,7 +36,7 @@ Alternativas: `python -m http.server 8000` o la extensión *Live Server* de VS C
 
 ## Variantes de mejora
 
-Pon el cursor sobre un defensor plantado y elige en qué se convierte. Solo se puede elegir una vez por defensor:
+Haz clic en un defensor plantado y elige en qué se convierte. Solo se puede elegir una vez por defensor:
 cambia de aspecto, recupera toda la vida y gana la habilidad de la variante.
 
 | Defensor | Variante | Coste | Habilidad |

@@ -172,8 +172,8 @@ function syncShots(dt) {
 
 function syncEmbers(dt) {
   for (const e of game.embers) {
-    let m = embers.get(e); if (!m) { m = makeEmber(); embers.set(e, m); scene.add(m); }
-    const U = m.userData; let y = 0.26 + Math.sin(e.t * 2.6) * 0.05, z = Z(e.y);
+    let m = embers.get(e); if (!m) { m = makeEmber(); m.userData.ring = groundRing('#ff6a10', { size: 1, width: 0.14, fill: 0.3, power: 0.95 }); m.userData.ring.material.blending = THREE.NormalBlending; m.add(m.userData.ring); embers.set(e, m); scene.add(m); }
+    const U = m.userData; let y = 0.36 + Math.sin(e.t * 2.6) * 0.06, z = Z(e.y);
     if (e.state === 'falling') { y += (e.targetY - e.y) / 115; z = Z(e.targetY); } else if (e.state === 'pop') { z = Z(e.sy + 20 + (e.ty - e.sy - 20) * Math.min(1, e.pop)); y += Math.sin(Math.min(1, e.pop) * Math.PI) * 0.6; }
     if (e.state === 'collecting') { // vuela hasta el contador de la esquina
       U.k = Math.min(1, (U.k || 0) + dt * 2.6); U.from = U.from || m.position.clone();
@@ -181,8 +181,8 @@ function syncEmbers(dt) {
     } else m.position.set(X(e.x), y, z);
     U.parts.core.rotation.set(e.t * 0.8, e.t * 1.7, 0);
     const blink = e.state === 'landed' && e.life < 2 ? 0.55 + 0.45 * Math.abs(Math.sin(e.t * 9)) : 1;
-    U.parts.glow.scale.setScalar(0.95 * blink * (1 + Math.sin(e.t * 5) * 0.08)); m.scale.setScalar(Math.max(0.01, e.alpha ?? 1) * (e.state === 'collecting' ? 1 - (U.k || 0) * 0.45 : 1));
-    if (Math.random() < dt * 5) sparks.add(m.position.x, m.position.y, m.position.z, (Math.random() - 0.5) * 0.2, 0.5, (Math.random() - 0.5) * 0.2, '#ff9a3c', 0.026, 0.8, { power: 3 });
+    U.parts.glow.scale.setScalar(1.75 * blink * (1 + Math.sin(e.t * 5) * 0.1)); U.ring.visible = e.state !== 'collecting'; U.ring.position.y = 0.05 - m.position.y; U.ring.scale.setScalar(0.85 * blink * (1 + Math.sin(e.t * 5) * 0.12)); m.scale.setScalar(Math.max(0.01, e.alpha ?? 1) * (e.state === 'collecting' ? 1 - (U.k || 0) * 0.45 : 1));
+    if (Math.random() < dt * 9) sparks.add(m.position.x + (Math.random() - 0.5) * 0.2, m.position.y + 0.1, m.position.z, (Math.random() - 0.5) * 0.3, 0.7, (Math.random() - 0.5) * 0.2, '#ffb04a', 0.036, 0.9, { power: 3 });
   }
   for (const [e, m] of embers) if (!game.embers.includes(e)) { embers.delete(e); drop(m); }
 }
@@ -254,12 +254,13 @@ function locate(ev) {
 /** Recoge las brasas que estén cerca del cursor en la pantalla. */
 function sweep(ev) {
   if (!battle || game.state !== 'playing' || game.cine) return;
-  const reach = 46 * Math.max(0.8, box.s) * (ev.pointerType === 'touch' ? 1.5 : 1);
+  const reach = 54 * Math.max(0.8, box.s) * (ev.pointerType === 'touch' ? 1.5 : 1);
   for (const [e, m] of embers) { if (e.state === 'collecting' || !e.collectable) continue; tmp.copy(m.position).project(camera); if (Math.hypot((tmp.x * 0.5 + 0.5) * innerWidth - ev.clientX, (0.5 - tmp.y * 0.5) * innerHeight - ev.clientY) < reach) { e.collect(game); ev.took = true; } }
 }
 view.addEventListener('pointermove', (ev) => {
   if (drag) { orbit.a -= ev.movementX * 0.006; orbit.b = clamp(orbit.b + ev.movementY * 0.004, -0.52, 0.5); }
   locate(ev); sweep(ev);
+  view.style.cursor = cell && !drag && game.state === 'playing' && game.selected < 0 && !game.tool && game.upgradableAt(cell.r, cell.c) ? 'pointer' : '';
 });
 view.addEventListener('pointerdown', (ev) => {
   game.audio.unlock(); locate(ev); sweep(ev);

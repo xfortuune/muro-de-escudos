@@ -44,7 +44,7 @@ export const LEVELS = [
       { t: 0.5, text: 'Pasa el cursor (o el dedo) por encima de las brasas que caen del cielo para recogerlas.' },
       { t: 7, text: 'Elige una carta arriba y colócala en una casilla. ¡Las hogueras generan brasas!' },
       { t: 19, text: '¡Trolls del bosque por la derecha! Los arqueros los detendrán.' },
-      { t: 45, text: '¡Truco! Pon el cursor sobre un defensor (o tócalo) y elige en qué quieres convertirlo. Cada opción tiene su habilidad.' },
+      { t: 45, text: '¡Truco! Haz clic en un defensor (o tócalo) y elige en qué quieres convertirlo. Cada opción tiene su habilidad.' },
     ],
     waves: [
       ...stream(20, 140, 15, 6, 'skogstroll'),

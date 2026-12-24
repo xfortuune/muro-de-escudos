@@ -48,7 +48,7 @@ export const CONFIG = {
   //  DEFENSORES
   //  kind: producer | shooter | wall | bomb | charger | aura | platform | trap | lobber
   //
-  //  variants: mejoras a elegir en la partida (cursor sobre el defensor).
+  //  variants: mejoras a elegir en la partida (clic en el defensor).
   //  Lo que ponga la variante sobrescribe a la base. Efectos disponibles
   //  para cualquier unidad o variante:
   //    heal (PV/s a vecinos) · zap {every, damage} · emberEvery/emberValue

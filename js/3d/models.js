@@ -503,10 +503,11 @@ export function makeEmber() {
     c.add(new THREE.IcosahedronGeometry(0.105, 0), '#ff7a1a', { glow: 0.75, flat: 1, cut: 0.012 });
     c.add(new THREE.IcosahedronGeometry(0.07, 0), '#ffd060', { glow: 1.1, flat: 1, scale: [1.12, 1.6, 1.12] });
   }, g.userData.mat);
-  const glow = new THREE.Mesh(cached('quad', () => new THREE.PlaneGeometry(1, 1)), makeGlow('#ff6a14', 0.7));
-  glow.scale.setScalar(0.95); glow.renderOrder = 4;
-  g.add(core, glow);
-  g.userData.parts = { core, glow };
+  const glow = new THREE.Mesh(cached('quad', () => new THREE.PlaneGeometry(1, 1)), makeGlow('#ff5a08', 0.62));
+  glow.renderOrder = 4; core.scale.setScalar(1.5);
+  const fire = flame(0.52, 0.8); fire.position.y = -0.2; fire.renderOrder = 5;
+  g.add(core, glow, fire);
+  g.userData.parts = { core, glow, fire };
   return g;
 }
 

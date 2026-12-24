@@ -76,7 +76,6 @@ export class Game {
     this.fires = [];        // zonas de fuego en el suelo
     this.bolts = [];        // rayos (solo visuales)
     this.menu = null;       // menú de variantes abierto sobre un defensor
-    this.menuWait = 0;
     this.cine = null;       // entrada del jefe
     this.hitStop = 0;
     this.enemyScale = level.tough || 1; // vida de los enemigos en este nivel
@@ -484,7 +483,7 @@ export class Game {
   }
 
   // ------------------------------------------------------------------
-  //  Menú de variantes (cursor sobre un defensor)
+  //  Menú de variantes (clic o toque en un defensor)
   // ------------------------------------------------------------------
   /** Defensor mejorable de la casilla: primero la unidad, después el drakkar. */
   upgradableAt(r, c) {
@@ -495,24 +494,16 @@ export class Game {
   }
 
   openMenu(def) {
-    this.menu = { def, t: 0, out: 0 };
+    this.menu = { def, t: 0 };
+    this.audio.play('click');
   }
 
   updateMenu(dt) {
     const m = this.menu;
-    if (this.selected >= 0 || this.tool || !this.hover) { this.menu = null; this.menuWait = 0; return; }
-    if (m) {
-      m.t += dt;
-      if (!m.def.canUpgrade) { this.menu = null; return; }
-      const inside = this.ui.hud.menuContains(this, this.hover.x, this.hover.y);
-      m.out = inside ? 0 : m.out + dt;
-      if (m.out > 0.18) this.menu = null;
-      return;
-    }
-    const cell = this.grid.cellAt(this.hover.x, this.hover.y);
-    const def = cell && this.upgradableAt(cell.r, cell.c);
-    this.menuWait = def ? this.menuWait + dt : 0;
-    if (this.menuWait > 0.16) { this.openMenu(def); this.menuWait = 0; }
+    if (!m) return;
+    m.t += dt;
+    // Se queda abierto hasta elegir, pulsar fuera o coger otra cosa
+    if (this.selected >= 0 || this.tool || !m.def.canUpgrade) this.menu = null;
   }
 
   chooseVariant(def, key) {
@@ -817,6 +808,8 @@ export class Game {
     if (this.menu) {
       const key = this.ui.hud.menuHit(this, x, y);
       if (key) { this.chooseVariant(this.menu.def, key); return; }
+      const d = this.menu.def, own = Math.abs(x - d.x) <= 50 && Math.abs(y - d.y) <= 50;
+      if (!own && this.ui.hud.menuContains(this, x, y)) return; // hueco del panel
     }
     // 2) Brasas
     for (let i = this.embers.length - 1; i >= 0; i--) {
@@ -827,7 +820,7 @@ export class Game {
     if (hit) { this.pressHud(hit); return; }
     // 4) Tablero
     const cell = this.grid.cellAt(x, y);
-    if (!cell) { this.selected = -1; this.tool = null; return; }
+    if (!cell) { this.selected = -1; this.tool = null; this.menu = null; return; }
     if (this.tool === 'axe') {
       const d = this.grid.top(cell.r, cell.c);
       if (d) {
@@ -840,9 +833,10 @@ export class Game {
     }
     if (this.tool) { this.useGod(this.tool, cell.r, cell.c); return; }
     if (this.selected >= 0) { this.tryPlace(cell.r, cell.c); return; }
-    // Sin nada en la mano: abrir las variantes (en pantallas táctiles no hay cursor)
+    // Sin nada en la mano: abrir las variantes; otro clic en el mismo, o fuera, las cierra
     const def = this.upgradableAt(cell.r, cell.c);
-    if (def) this.openMenu(def);
+    if (def && this.menu?.def !== def) this.openMenu(def);
+    else this.menu = null;
   }
 
   pressHud(hit) {
