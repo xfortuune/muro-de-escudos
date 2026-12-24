@@ -1,6 +1,7 @@
 # Muro de Escudos
 
-Juego de defensa por carriles con temática vikinga, hecho con **HTML5 Canvas y JavaScript puro** (sin librerías ni frameworks).
+Juego de defensa por carriles con temática vikinga, en **3D con Three.js** y JavaScript puro.
+Todas las figuras se tallan por código: no hay modelos ni imágenes. La versión anterior en 2D sigue en `clasico.html` y se abre sola si el navegador no puede con el 3D.
 Defiende el gran salón de las criaturas del folclore sueco y noruego: trolls, nisse, la huldra, el lindorm, la mara
 y el temible Gigante de hielo. Los carriles alternan las banderas de **Suecia** y **Noruega**.
 
@@ -29,7 +30,9 @@ Alternativas: `python -m http.server 8000` o la extensión *Live Server* de VS C
 | Quitar defensor | Icono de hacha y luego el defensor | — |
 | Cancelar selección | Clic derecho | `Esc` |
 | Pausa | Botón de pausa | `P` |
-| Velocidad x1 / x2 | Botón ▶▶ junto a la pausa | `F` |
+| Velocidad x1 / x2 | Botón x1 junto a la pausa | `F` |
+| Girar la cámara | Arrastrar con el botón derecho | — |
+| Acercar / alejar | Rueda del ratón | `Espacio` la recoloca |
 
 ## Variantes de mejora
 
@@ -88,13 +91,30 @@ para cualquier unidad, así que se pueden crear variantes nuevas combinándolos.
 - **Modo infinito**: se abre al superar 1-3 y guarda la mejor oleada.
 - **Enciclopedia**: ficha de cada defensor, variante y enemigo descubierto.
 
+## Gráficos
+
+La calidad se ajusta sola para mantener la fluidez; también se puede fijar en Opciones > Gráficos (de mínimos a ultra).
+En portátiles con dos tarjetas gráficas conviene que el navegador use la potente: en Windows, Configuración > Sistema >
+Pantalla > Gráficos, elegir el navegador y marcar «Alto rendimiento».
+
 ## Estructura
 
 ```
-index.html
-css/style.css
+index.html        juego en 3D (css/style.css + css/juego3d.css)
+clasico.html      versión 2D (css/style.css)
+vendor/three/     Three.js 0.187 (licencia MIT)
 js/
-  main.js         arranque, escalado responsive, entrada (ratón/táctil), bucle con delta time
+  3d/             versión 3D: solo representa el estado de Game, no cambia las reglas
+    main3d.js       bucle, cámara, ratón/táctil y sincronización de figuras
+    world.js        luces, escenario de las 5 zonas, clima y calidad gráfica
+    materials.js    madera, metal, nieve, agua, llamas y aurora
+    models.js       herramientas de talla y piezas comunes
+    defenders3d.js  13 defensores y sus variantes
+    enemies3d.js    14 enemigos
+    fx3d.js         partículas, rayos, fuegos, alud y pedazos
+    hud3d.js        interfaz de la batalla
+    portraits.js    retratos para cartas y menús
+  main.js         (2D) arranque, escalado responsive, entrada (ratón/táctil), bucle con delta time
   config.js       TODAS las estadísticas: defensores, enemigos, zonas, frío, economía, audio
   levels.js       datos de los 13 niveles (eventos de oleada)
   game.js         clase Game: estado, actualización y dibujo
@@ -158,7 +178,7 @@ Formato de un nivel (`js/levels.js`):
 { t: 150, horn: true }                                           // "¡Suena el cuerno de guerra!"
 ```
 
-## Sprites
+## Sprites (solo versión clásica)
 
 Formato: PNG horizontales con celdas de **128x128 px** (el gigante usa 256x256). Las animaciones de una unidad
 van seguidas en la misma fila, en el orden de `assets/sprites.json`. Los enemigos deben mirar a la **izquierda**;
