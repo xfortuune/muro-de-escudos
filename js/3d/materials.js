@@ -121,7 +121,7 @@ export function makeSnow() {
         // Grietas del hielo: donde dos ruidos se cruzan
         float cr = 0.; if (uIce > .01) cr = 1. - smoothstep(0., .035, abs(n3(vW * vec3(1.1, 1., 1.1) + 5.) - .5 + (n3(vW * 5.) - .5) * .12));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12, .42, .68), cr * uIce * .7);
-        float drop = smoothstep(-.02, -.16, vW.y); diffuseColor.rgb *= mix(vec3(1.), vec3(.3, .42, .5), drop); // orilla mojada`)
+        float drop = (1. - smoothstep(-.16, -.02, vW.y)); diffuseColor.rgb *= mix(vec3(1.), vec3(.3, .42, .5), drop); // orilla mojada`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         float far = clamp(1.25 - length(fwidth(vW)) * 18., 0., 1.);
         normal = bump(normal, -vViewPosition, (fbm(vW * vec3(7., 1., 7.)) * .05 + n3(vW * 70.) * .003) * far, faceDirection);`)
@@ -130,7 +130,7 @@ export function makeSnow() {
         vec3 g = floor(vW * 62.); float r = h31(g + 7.);
         vec3 vd = normalize(vViewPosition);
         float tw = pow(max(0., sin(r * 90. + dot(vd, vec3(31., 17., 23.)) * 5. + uT * (.6 + r))), 26.);
-        float dotm = smoothstep(.45, .1, length(fract(vW.xz * 62.) - .5));
+        float dotm = (1. - smoothstep(.1, .45, length(fract(vW.xz * 62.) - .5)));
         totalEmissiveRadiance += vec3(.8, .92, 1.) * step(.982, r) * tw * dotm * 2.6 * far;
         totalEmissiveRadiance += vec3(.012, .026, .06);
         // Carriles marcados: color y fuerza (aliento helado, alud, poderes)
@@ -186,7 +186,7 @@ export function makeFlame(seed = 0, set = 'fire') {
         p.x += (w1 - .47) * 1.0 * p.y + (w2 - .47) * .38 * p.y;
         float width = .62 * pow(max(0., 1. - p.y), .72) * smoothstep(-.06, .2, p.y) + .02;
         float body = 1. - smoothstep(width * .25, width, abs(p.x));
-        body *= smoothstep(1., .5, p.y + w2 * .5);
+        body *= (1. - smoothstep(.5, 1., p.y + w2 * .5));
         body = pow(clamp(body - (w2 - .4) * .55 * p.y, 0., 1.), 1.25);
         float core = smoothstep(.45, 1., body) * (1. - p.y * .75);
         vec3 c = mix(uA, uB, smoothstep(.08, .6, body));
@@ -219,7 +219,7 @@ export function makeAurora(a, b, seed) {
       void main(){
         float rays = fbm(vec3(vUv.x * 46. + uS, vUv.y * .5, uT * .16)) * fbm(vec3(vUv.x * 9. - uT * .05, uS, uT * .08)) * 3.4;
         float v = smoothstep(0., .12, vUv.y) * pow(max(0., 1. - vUv.y), 1.7);
-        float ends = smoothstep(0., .16, vUv.x) * smoothstep(1., .84, vUv.x);
+        float ends = smoothstep(0., .16, vUv.x) * (1. - smoothstep(.84, 1., vUv.x));
         vec3 c = mix(uA, uB, smoothstep(.08, .75, vUv.y + (rays - .5) * .25));
         gl_FragColor = vec4(c * rays * v * ends * 1.55 * uK, 1.);
       }`,

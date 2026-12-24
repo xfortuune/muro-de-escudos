@@ -39,8 +39,8 @@ export function groundRing(color, { size = 1, dash = 0, spin = 0.5, width = 0.06
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uC: { value: new THREE.Color(color) }, uT: time, uP: { value: power }, uD: { value: dash }, uS: { value: spin }, uW: { value: width }, uF: { value: fill } },
     vertexShader: 'varying vec2 v; void main(){ v = uv - .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec2 v; uniform vec3 uC; uniform float uT, uP, uD, uS, uW, uF; void main(){ float r = length(v) * 2., a = atan(v.y, v.x) / 6.2832 + uT * uS * .1;
-      float ring = smoothstep(uW, 0., abs(r - .9)); if (uD > 0.) ring *= smoothstep(.3, .36, fract(a * uD)); ring += smoothstep(uW * .5, 0., abs(r - .72)) * .5 * step(.01, uD);
-      float k = ring + smoothstep(1., .2, r) * uF; gl_FragColor = vec4(uC * uP * 1.6, clamp(k, 0., 1.)); }`,
+      float ring = (1. - smoothstep(0., uW, abs(r - .9))); if (uD > 0.) ring *= smoothstep(.3, .36, fract(a * uD)); ring += (1. - smoothstep(0., uW * .5, abs(r - .72))) * .5 * step(.01, uD);
+      float k = ring + (1. - smoothstep(.2, 1., r)) * uF; gl_FragColor = vec4(uC * uP * 1.6, clamp(k, 0., 1.)); }`,
   }));
   m.scale.setScalar(size); m.position.y = 0.03; m.renderOrder = 1;
   return m;

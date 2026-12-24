@@ -47,7 +47,7 @@ const Grade = {
       return lw < lo || lw > hi ? s : w;
     }
     void main(){
-      float d = max(smoothstep(.66, 1., vUv.y), smoothstep(.17, 0., vUv.y) * .55) * uTilt;
+      float d = max(smoothstep(.66, 1., vUv.y), (1. - smoothstep(0., .17, vUv.y)) * .55) * uTilt;
       vec3 c = texture2D(tDiffuse, vUv).rgb; if (uAA > .5) c = soft(vUv, c);
       if (d > .01) {
         vec3 s = c; float w = 1.;
@@ -76,7 +76,7 @@ class Sparks {
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       uniforms: { uH: { value: 800 } },
       vertexShader: 'attribute vec4 aC; attribute float aS; varying vec4 vC; uniform float uH; void main(){ vC = aC; vec4 m = modelViewMatrix * vec4(position, 1.); gl_PointSize = aS * uH / -m.z; gl_Position = projectionMatrix * m; }',
-      fragmentShader: 'varying vec4 vC; void main(){ float d = smoothstep(.5, .12, length(gl_PointCoord - .5)); if (d < .01) discard; gl_FragColor = vec4(vC.rgb * d, vC.a * d); }',
+      fragmentShader: 'varying vec4 vC; void main(){ float d = (1. - smoothstep(.12, .5, length(gl_PointCoord - .5))); if (d < .01) discard; gl_FragColor = vec4(vC.rgb * d, vC.a * d); }',
     });
     this.mesh = new THREE.Points(geo, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
     this.base = new Float32Array(max * 4);
@@ -241,7 +241,7 @@ export class World {
       vertexShader: `uniform float uT, uH, uWind; varying float vA; void main(){ vec3 p = position; float r = fract(p.x * 7.13 + p.z * 3.7);
         p.y = mod(p.y - uT * (.35 + r * .5), 9.); p.x += sin(uT * (.4 + r) + p.z * 3.) * .35 + uT * .12 - uWind; p.x = mod(p.x + 10., 20.) - 10.; p.z += cos(uT * .5 + r * 9.) * .25;
         vec4 m = modelViewMatrix * vec4(p, 1.); vA = .35 + r * .55; gl_PointSize = (.022 + r * .034) * (1. + min(uWind, 1.) * .5) * uH / -m.z; gl_Position = projectionMatrix * m; }`,
-      fragmentShader: 'varying float vA; void main(){ float d = smoothstep(.5, .1, length(gl_PointCoord - .5)); gl_FragColor = vec4(vec3(.82, .9, 1.), d * vA); }',
+      fragmentShader: 'varying float vA; void main(){ float d = (1. - smoothstep(.1, .5, length(gl_PointCoord - .5))); gl_FragColor = vec4(vec3(.82, .9, 1.), d * vA); }',
     });
     const fall = new THREE.Points(ng, this.snowMat); fall.frustumCulled = false; fall.renderOrder = 6; s.add(fall);
     this.sparks = new Sparks(); s.add(this.sparks.mesh);
