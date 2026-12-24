@@ -309,8 +309,19 @@ export class Background {
     }
   }
 
-  drawSnow(ctx, alpha = 0.9) {
+  drawSnow(ctx, alpha = 0.9, storm = false) {
     ctx.fillStyle = '#ffffff';
+    if (storm) {
+      // Ventisca: copos convertidos en rachas
+      const W = CONFIG.canvas.width, H = CONFIG.canvas.height;
+      ctx.strokeStyle = '#ffffff';
+      this.flakes.forEach((f, i) => {
+        const x = (((f.x - this.t * (420 + (i % 5) * 90)) % W) + W) % W, y = (f.y + this.t * 60) % H;
+        ctx.globalAlpha = 0.35 + f.r / 6; ctx.lineWidth = f.r;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 26 + f.r * 10, y - 6); ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+    }
     for (const f of this.flakes) {
       ctx.globalAlpha = alpha * (0.4 + f.r / 4);
       ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();

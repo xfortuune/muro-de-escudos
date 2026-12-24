@@ -68,6 +68,9 @@ export class Resource {
     }
   }
 
+  /** Las que acaban de saltar de la hoguera esperan un instante antes de recogerse solas. */
+  get collectable() { return this.state !== 'pop'; }
+
   hit(px, py) {
     if (this.state === 'collecting' || this.done) return false;
     return Math.hypot(px - this.x, py - this.y) < 42;

@@ -6,23 +6,23 @@ import { INK, laneFlag } from './art.js';
 export { drawDefenderShape };
 
 const TAU = Math.PI * 2;
-export const MAX_LEVEL = 2;
 
 // =====================================================================
 //  Clase Defender
-//  Nivel 1 = normal. Nivel 2 = mejorado (se consigue colocando la misma
-//  carta encima). Las estadísticas mejoradas están en config.upgrade.
+//  variant = null es la unidad normal. Al mejorarla se elige una de las
+//  variantes de config.variants, que sobrescribe sus estadísticas.
 // =====================================================================
 export class Defender {
   constructor(type, r, c, game) {
     this.type = type;
     this.cfg = CONFIG.defenders[type];
-    this.level = 1;
+    this.variant = null;
+    this.perks = game.perks;
     this.r = r;
     this.c = c;
     this.x = game.grid.colX(c);
     this.y = game.grid.laneY(r);
-    this.hp = this.maxHp = this.cfg.hp;
+    this.hp = this.maxHp = Math.round(this.cfg.hp * this.perks.hp);
     this.onPlatform = false;
     this.platform = null;   // drakkar sobre el que está (si lo hay)
 
@@ -51,27 +51,39 @@ export class Defender {
     this.burstTimer = 0;
     this.fuse = this.cfg.fuse || 0;
     this.charging = false;
+    this.returning = false;
     this.hitSet = new Set();
+    this.rateBuff = 1;
+    this.usesLeft = this.cfg.uses || 0;
+    this.armed = 0;            // la trampa tarda un poco en montarse
+    this.zapTimer = 1.5;
+    this.lullTimer = 3;
+    this.emberTimer = 6;
+    this.scorchTimer = 0;
   }
+
+  get level() { return this.variant ? 2 : 1; }
+  get look() { return this.variant ? this.cfg.variants[this.variant] : null; }
 
   /** Estadística según el nivel (la mejora sobrescribe a la base). */
   stat(key) {
-    const up = this.cfg.upgrade;
-    if (this.level > 1 && up && key in up) return up[key];
+    const v = this.look;
+    if (v && key in v) return v[key];
     return this.cfg[key];
   }
 
   get canUpgrade() {
-    return !!this.cfg.upgrade && this.level < MAX_LEVEL && !this.dead && !this.charging;
+    return !!this.cfg.variants && !this.variant && !this.dead && !this.charging;
   }
 
   get displayName() {
-    return this.level > 1 ? this.cfg.upgrade.name : this.cfg.name;
+    return this.look ? this.look.name : this.cfg.name;
   }
 
-  upgrade(game) {
-    this.level = 2;
-    this.maxHp = this.stat('hp');
+  upgrade(key) {
+    this.variant = key;
+    this.maxHp = Math.round(this.stat('hp') * this.perks.hp);
+    this.usesLeft = this.stat('uses') || 0;
     this.hp = this.maxHp;
     this.frost = 0;
     this.frozen = false;
@@ -85,15 +97,15 @@ export class Defender {
     let r = this.frost > CONFIG.cold.slowThreshold ? 0.5 : 1;
     const p = this.platform;
     if (p && !p.dead && p.level > 1) r *= p.stat('rateBonus') || 1;
-    return r;
+    return r * this.rateBuff;
   }
 
   get damageMult() {
-    return 1 + this.buffBonus;
+    return (1 + this.buffBonus) * this.perks.damage;
   }
 
   get dealsDamage() {
-    return ['shooter', 'bomb', 'charger'].includes(this.cfg.kind);
+    return ['shooter', 'bomb', 'charger', 'lobber', 'trap'].includes(this.cfg.kind);
   }
 
   /** Posición vertical de dibujo (sube un poco encima de un drakkar). */
@@ -116,6 +128,7 @@ export class Defender {
     }
 
     this.updateCold(dt, game);
+    this.updatePassives(dt, game);
 
     switch (this.cfg.kind) {
       case 'producer': this.updateProducer(dt, game); break;
@@ -125,16 +138,17 @@ export class Defender {
         if (this.fuse <= 0) game.explode(this);
         break;
       case 'charger': this.updateCharger(dt, game); break;
-      case 'aura': this.updateAura(dt, game); break;
+      case 'lobber': this.updateLobber(dt, game); break;
+      case 'trap': this.updateTrap(dt, game); break;
       default: break;
     }
   }
 
   updateCold(dt, game) {
-    if (!game.coldEnabled || this.cfg.coldImmune || this.charging) return;
+    if (!game.coldEnabled || this.stat('coldImmune') || this.charging) return;
     const c = CONFIG.cold;
     if (game.hasFireNear(this.r, this.c)) this.frost -= c.fallRate * dt;
-    else this.frost += c.riseRate * game.coldMult * dt;
+    else this.frost += c.riseRate * game.coldMult * game.eventCold * this.perks.cold * dt;
     this.frost = Math.max(0, Math.min(100, this.frost));
     if (this.frost >= 100) this.frozen = true;
     else if (this.frozen && this.frost <= c.unfreezeAt) this.frozen = false;
@@ -169,7 +183,7 @@ export class Defender {
       return;
     }
     if (this.timer > 0) this.timer -= dt * rate;
-    if (this.timer <= 0 && rate > 0 && game.hasEnemyAhead(this.r, this.x)) {
+    if (this.timer <= 0 && rate > 0 && this.hasTarget(game)) {
       this.fire(game);
       this.burstLeft = (this.stat('burst') || 1) - 1;
       this.burstTimer = this.stat('burstDelay') || 0.2;
@@ -177,9 +191,47 @@ export class Defender {
     }
   }
 
+  /** ¿Hay alguien a quien disparar? */
+  hasTarget(game) {
+    if (game.hasEnemyAhead(this.r, this.x)) return true;
+    if (this.stat('lanes3')) {
+      return [this.r - 1, this.r + 1].some((r) => r >= 0 && r < game.grid.rows && game.hasEnemyAhead(r, this.x));
+    }
+    return !!(this.stat('hunter') && game.findFlyer(this.x));
+  }
+
   fire(game) {
     this.attackAnim = 0.3;
+    if (this.stat('lanes3')) {
+      for (let r = this.r - 1; r <= this.r + 1; r++) if (r >= 0 && r < game.grid.rows) game.fireProjectile(this, r);
+      return;
+    }
     game.fireProjectile(this);
+  }
+
+  /** Catapulta: roca en parábola al primer enemigo del carril. */
+  updateLobber(dt, game) {
+    const rate = this.rate;
+    if (this.timer > 0) this.timer -= dt * rate;
+    if (this.timer > 0 || rate <= 0) return;
+    let best = null;
+    for (const e of game.enemies) {
+      if (e.dead || e.rising > 0 || e.lane !== this.r || e.x < this.x + 40 || e.x > CONFIG.canvas.width - 15) continue;
+      if (!best || e.x < best.x) best = e;
+    }
+    if (!best) return;
+    this.timer = this.stat('attackInterval');
+    this.attackAnim = 0.5;
+    game.lobRock(this, best);
+  }
+
+  /** Trampa: se cierra cuando un enemigo la pisa. */
+  updateTrap(dt, game) {
+    this.armed += dt;
+    if (this.armed < this.cfg.armTime) return;
+    const e = game.enemies.find((o) => o.targetable && !o.cfg.flying && !o.jump && o.lane === this.r
+      && Math.abs(o.x - this.x) < 22 + o.halfW * 0.4);
+    if (e) game.springTrap(this, e);
   }
 
   updateCharger(dt, game) {
@@ -196,8 +248,13 @@ export class Defender {
       }
       return;
     }
-    this.x += this.stat('chargeSpeed') * dt;
+    this.x += this.stat('chargeSpeed') * dt * (this.returning ? -1 : 1);
     this.attackAnim = 1;
+    const trail = this.stat('trail');
+    if (trail && this.x < CONFIG.grid.x + 900) {
+      this.trailX = this.trailX ?? this.x;
+      if (this.x - this.trailX > 60) { this.trailX = this.x; game.addFire(this.x, this.r, 48, trail.dps * this.damageMult, trail.time); }
+    }
     if (Math.random() < 0.6) game.particles.dust(this.x - 30, this.y + 34, 1);
     if (this.level > 1 && Math.random() < 0.7) {
       game.particles.add({ x: this.x - 34, y: this.y + (Math.random() - 0.5) * 40, vx: -60, vy: -10, life: 0.5,
@@ -209,28 +266,93 @@ export class Defender {
         this.hitSet.add(e);
         e.takeDamage(this.stat('damage') * this.damageMult, game);
         const kb = this.stat('knockback') || 0;
-        if (kb && !e.isBoss) e.x = Math.min(e.x + kb, CONFIG.canvas.width + 20);
+        if (kb) e.pushBack(kb);
         const stun = this.stat('stun') || 0;
         if (stun) e.applyStun(stun);
         game.addShake(3, 0.12);
       }
     }
-    if (this.x > CONFIG.canvas.width + 80) this.removed = true;
+    if (this.x > CONFIG.canvas.width + 80) {
+      // Sleipnir da media vuelta y repite; los demás se marchan
+      if (this.stat('returns') && !this.returning) { this.returning = true; this.hitSet.clear(); } else this.removed = true;
+    }
+    if (this.returning && this.x < 60) this.removed = true;
   }
 
-  updateAura(dt, game) {
-    const heal = this.stat('heal') || 0;
-    if (!heal) return;
-    this.healTimer -= dt;
-    if (this.healTimer > 0) return;
-    this.healTimer = 1;
-    for (const d of game.defenders) {
-      if (d === this || d.dead || d.charging) continue;
-      if (Math.abs(d.r - this.r) > 1 || Math.abs(d.c - this.c) > 1 || d.hp >= d.maxHp) continue;
-      d.hp = Math.min(d.maxHp, d.hp + heal);
-      game.particles.add({ x: d.x + (Math.random() - 0.5) * 30, y: d.y + 10, vx: 0, vy: -40, life: 0.7,
-        size: 3, size2: 1, color: '#9dffb0', glow: true });
+  /** Efectos continuos que puede tener cualquier unidad o variante. */
+  updatePassives(dt, game) {
+    if (this.charmTimer > 0 || this.frozen || this.charging) return;
+
+    // Cura a los vecinos
+    const heal = this.stat('heal');
+    if (heal) {
+      this.healTimer -= dt;
+      if (this.healTimer <= 0) {
+        this.healTimer = 1;
+        for (const d of game.defenders) {
+          if (d === this || !this.isNeighbour(d) || d.hp >= d.maxHp) continue;
+          d.hp = Math.min(d.maxHp, d.hp + heal);
+          game.particles.add({ x: d.x + (Math.random() - 0.5) * 30, y: d.y + 10, vx: 0, vy: -40, life: 0.7,
+            size: 3, size2: 1, color: '#9dffb0', glow: true });
+        }
+      }
     }
+
+    // Calor que quema a los enemigos cercanos
+    const scorch = this.stat('scorch');
+    if (scorch) {
+      this.scorchTimer -= dt;
+      if (this.scorchTimer <= 0) {
+        this.scorchTimer = 0.5;
+        for (const e of game.enemiesNear(this.x, this.r, scorch.radius, 1)) {
+          e.takeDamage(scorch.dps * 0.5 * this.damageMult, game, { quiet: true });
+          for (let i = 0; i < 4; i++) game.particles.spark(e.x + (Math.random() - 0.5) * 30, e.y + 20);
+          this.attackAnim = 0.4;
+        }
+      }
+    }
+
+    // Rayo al enemigo más cercano
+    const zap = this.stat('zap');
+    if (zap) {
+      this.zapTimer -= dt;
+      if (this.zapTimer <= 0) {
+        const e = game.nearestEnemy(this.x, this.r, 420, 1);
+        this.zapTimer = e ? zap.every : 0.5;
+        if (e) {
+          this.attackAnim = 0.4;
+          game.lightning(this.x, this.drawY - 44, e.x, e.y);
+          e.takeDamage(zap.damage * this.damageMult, game);
+        }
+      }
+    }
+
+    // Nana que duerme enemigos
+    const lull = this.stat('lull');
+    if (lull) {
+      this.lullTimer -= dt;
+      if (this.lullTimer <= 0) {
+        const e = game.nearestEnemy(this.x, this.r, 420, 1);
+        this.lullTimer = e ? lull.every : 0.5;
+        if (e) {
+          this.attackAnim = 0.6;
+          e.applyStun(lull.stun);
+          game.noteTrail(this.x, this.drawY - 30, e.x, e.y - 30);
+          game.audio.play('charm');
+        }
+      }
+    }
+
+    // Brasas extra
+    const every = this.stat('emberEvery');
+    if (every) {
+      this.emberTimer -= dt;
+      if (this.emberTimer <= 0) { this.emberTimer = every; game.spawnEmber(this.x, this.y, 'fire', this.stat('emberValue')); }
+    }
+  }
+
+  isNeighbour(d) {
+    return !d.dead && !d.charging && Math.abs(d.r - this.r) <= 1 && Math.abs(d.c - this.c) <= 1;
   }
 
   /** attacker: enemigo que golpea (para el daño de espinas del muro de hierro). */
@@ -239,7 +361,9 @@ export class Defender {
     this.hp -= amount;
     this.flash = CONFIG.combat.hitFlash;
     const thorns = this.stat('thorns') || 0;
-    if (thorns && attacker && !attacker.dead) attacker.takeDamage(thorns, game);
+    if (thorns && attacker && !attacker.dead) attacker.takeDamage(thorns * this.perks.damage, game);
+    const slow = this.stat('biteSlow');
+    if (slow && attacker && !attacker.dead) attacker.applySlow(slow);
     if (this.hp <= 0) game.killDefender(this);
   }
 
@@ -273,16 +397,17 @@ export class Defender {
     const size = 120;
     const state = {
       attack: this.attackAnim > 0, charging: this.charging, hpRatio: this.hp / this.maxHp,
-      fuse: this.fuse, level: this.level, flag: laneFlag(this.r),
+      fuse: this.fuse, level: this.level, variant: this.variant, usesLeft: this.usesLeft, armed: this.armed >= (this.cfg.armTime || 0), flag: laneFlag(this.r),
     };
-    // Sprite de la versión mejorada: "<tipo>_mejorado" en sprites.json
-    const spriteName = this.level > 1 && game.sprites.has(`${this.type}_mejorado`) ? `${this.type}_mejorado` : this.type;
+    // Sprite de la variante: "<tipo>_<variante>" en sprites.json
+    const vName = `${this.type}_${this.variant}`;
+    const spriteName = this.variant && game.sprites.has(vName) ? vName : this.type;
     const useSprite = this.level === 1 || spriteName !== this.type;
 
     const paint = (c, cx, cy) => {
       c.save();
       c.translate(cx, cy);
-      c.scale(scale, scale);
+      c.scale(this.returning ? -scale : scale, scale);
       if (!useSprite || !game.sprites.draw(c, spriteName, anim, at, 0, 0, size)) {
         drawDefenderShape(c, this.type, 0, 0, this.animClock, state);
       }

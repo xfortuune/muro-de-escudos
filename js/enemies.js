@@ -7,6 +7,13 @@ export { drawEnemyShape };
 
 const TAU = Math.PI * 2;
 
+/** Cómo desaparece cada criatura al morir (en las leyendas, los trolls se vuelven de piedra). */
+const DEATH = {
+  skogstroll: 'stone', trollEscudo: 'stone', bergtroll: 'stone', reyTroll: 'stone',
+  lobo: 'tumble', lindorm: 'tumble', nisse: 'fly', huldra: 'petals', mara: 'smoke',
+  fossegrim: 'splash', nokk: 'splash', kraken: 'splash', gigante: 'ice', dragon: 'ice',
+};
+
 // =====================================================================
 //  Clase Enemy (criaturas del folclore nórdico)
 //  Comportamientos especiales según la configuración:
@@ -21,7 +28,14 @@ export class Enemy {
     this.lane = lane;
     this.x = x;
     this.y = game.grid.laneY(lane);
-    this.hp = this.maxHp = this.cfg.hp;
+    this.hp = this.maxHp = Math.round(this.cfg.hp * (this.cfg.boss ? 1 : game.enemyScale));
+    this.burnTimer = 0;
+    this.burnDps = 0;
+    this.burnTick = 0;
+    this.curseTimer = 0;
+    this.curseMult = 1;
+    this.stunResist = 0;
+    this.recoil = 0;
 
     this.state = 'walk';
     this.biteInterval = this.cfg.biteInterval || CONFIG.combat.enemyBiteInterval;
@@ -48,8 +62,10 @@ export class Enemy {
     this.noteTimer = 0;
 
     if (this.cfg.boss) {
-      this.freezeTimer = this.cfg.freezeInterval;
-      this.summonTimer = this.cfg.summonInterval;
+      // Habilidades del jefe: solo cuentan las que tenga en la configuración
+      this.skills = ['freeze', 'summon', 'stomp', 'tentacle', 'breath']
+        .filter((k) => this.cfg[`${k}Interval`])
+        .map((k) => ({ kind: k, timer: this.cfg[`${k}Interval`] * 0.7 }));
       this.enraged = false;
       this.slamAnim = 0;
     }
@@ -67,6 +83,7 @@ export class Enemy {
   update(dt, game) {
     this.animClock += dt;
     if (this.flash > 0) this.flash -= dt;
+    if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * 45);
     if (this.castAnim > 0) this.castAnim -= dt;
     if (this.slamAnim > 0) this.slamAnim -= dt;
 
@@ -77,13 +94,25 @@ export class Enemy {
     }
     if (this.rising > 0) { this.rising -= dt; return; }
     if (this.slowTimer > 0) this.slowTimer -= dt;
+    if (this.curseTimer > 0) this.curseTimer -= dt;
+    if (this.stunResist > 0) this.stunResist -= dt;
+    if (this.burnTimer > 0) {
+      this.burnTimer -= dt;
+      this.burnTick -= dt;
+      if (this.burnTick <= 0) {
+        this.burnTick = 0.5;
+        game.particles.spark(this.x, this.y);
+        this.takeDamage(this.burnDps * 0.5, game, { quiet: true });
+        if (this.dead) return;
+      }
+    }
     if (this.stunTimer > 0) {
       this.stunTimer -= dt;
       this.state = 'idle';
       return;
     }
 
-    const speedMult = this.slowMult * this.rage * this.musicBuff;
+    const speedMult = this.slowMult * this.rage * this.musicBuff * game.eventSpeed;
 
     // Salto del nisse en curso
     if (this.jump) {
@@ -110,7 +139,7 @@ export class Enemy {
       }
       this.state = 'walk';
       this.x -= this.cfg.speed * speedMult * dt;
-      if (Math.random() < 0.3) game.particles.dust(this.x + 10, this.y + 30, 1, '#8a6a4a');
+      if (!game.headless && Math.random() < 0.3) game.particles.dust(this.x + 10, this.y + 30, 1, '#8a6a4a');
       return;
     }
 
@@ -124,10 +153,14 @@ export class Enemy {
 
     if (target) {
       this.state = 'attack';
+      // Si lleva mucho rato con el mismo defensor (porque lo curan), se enfurece: evita empates eternos
+      this.biteTime = this.biteTarget === target ? this.biteTime + dt : 0;
+      this.biteTarget = target;
+      const fury = this.biteTime > 20 ? 3 : 1;
       this.biteTimer -= dt * speedMult;
       if (this.biteTimer <= 0) {
         this.biteTimer = this.biteInterval;
-        if (this.cfg.dps > 0) target.takeDamage(this.cfg.dps * this.biteInterval, game, this);
+        if (this.cfg.dps > 0) target.takeDamage(this.cfg.dps * fury * this.biteInterval, game, this);
         if (this.isBoss) { this.slamAnim = 0.4; game.addShake(5, 0.2); }
         else if (this.cfg.shakeOnHit) game.addShake(this.cfg.shakeOnHit, 0.1);
       }
@@ -177,26 +210,28 @@ export class Enemy {
 
   updateBoss(dt, game) {
     if (this.x > CONFIG.canvas.width - 40) return; // aún no ha entrado
-    const k = this.rage;
-    this.freezeTimer -= dt * k;
-    this.summonTimer -= dt * k;
-    if (this.freezeTimer <= 0) {
-      this.freezeTimer = this.cfg.freezeInterval;
+    for (const s of this.skills) {
+      s.timer -= dt * this.rage;
+      if (s.timer > 0) continue;
+      s.timer = this.cfg[`${s.kind}Interval`];
       this.slamAnim = 0.6;
-      game.freezeRandomLane();
-    }
-    if (this.summonTimer <= 0) {
-      this.summonTimer = this.cfg.summonInterval;
-      this.castAnim = 0.8;
-      game.bossSummon(this);
+      if (s.kind === 'summon') this.castAnim = 0.8;
+      game.bossSkill(s.kind, this);
     }
   }
 
-  takeDamage(amount, game) {
+  /** opts.quiet: daño continuo (quemaduras), sin destello ni retroceso. */
+  takeDamage(amount, game, opts = {}) {
     if (this.dead || this.rising > 0) return;
+    if (this.curseTimer > 0) amount *= this.curseMult;
     this.hp -= amount;
-    this.flash = CONFIG.combat.hitFlash;
-    game.floatText(this.x + (Math.random() - 0.5) * 16, this.y - (this.isBoss ? 150 : 52), Math.round(amount), '#ffe08a');
+    if (!opts.quiet) {
+      this.flash = CONFIG.combat.hitFlash;
+      this.recoil = Math.min(9, this.recoil + (this.isBoss ? 1.5 : 5));
+      game.audio.play('hit', { volume: 0.5 });
+    }
+    game.floatText(this.x + (Math.random() - 0.5) * 16, this.y - (this.isBoss ? 150 : 52), Math.max(1, Math.round(amount)),
+      opts.quiet ? '#ffa05a' : this.curseTimer > 0 ? '#d79aff' : '#ffe08a');
 
     if (this.cfg.shieldBelow && !this.shieldBroken && this.hp < this.cfg.shieldBelow) {
       this.shieldBroken = true;
@@ -204,20 +239,41 @@ export class Enemy {
       game.particles.splinters(this.x - 22, this.y, '#5f7a3a', 6);
       game.audio.play('shieldBreak');
     }
-    if (this.isBoss && !this.enraged && this.hp <= this.maxHp * this.cfg.enrageAt) {
+    if (this.isBoss && !this.enraged && this.hp <= this.maxHp * this.cfg.enrageAt && this.hp > 0) {
       this.enraged = true;
       game.bossEnrage(this);
     }
     if (this.hp <= 0) game.killEnemy(this);
   }
 
+  applyBurn(dps, time) {
+    this.burnDps = Math.max(this.burnTimer > 0 ? this.burnDps : 0, dps);
+    this.burnTimer = Math.max(this.burnTimer, time);
+  }
+
+  /** Maldición: recibe más daño durante un tiempo. */
+  applyCurse(mult, time) {
+    this.curseMult = mult;
+    this.curseTimer = Math.max(this.curseTimer, time);
+  }
+
+  /** Empujón hacia la derecha (a los jefes no se les mueve). */
+  pushBack(px) {
+    if (!this.isBoss) this.x = Math.min(this.x + px, CONFIG.canvas.width + 20);
+  }
+
   applySlow(duration) {
     this.slowTimer = Math.max(this.slowTimer, duration);
   }
 
-  /** Aturdimiento (reno de Odín). El jefe solo se aturde la mitad. */
+  /** Aturdimiento. A los jefes les dura la mitad y no se puede encadenar. */
   applyStun(duration) {
-    this.stunTimer = Math.max(this.stunTimer || 0, this.isBoss ? duration * 0.5 : duration);
+    if (this.isBoss) {
+      if (this.stunResist > 0) return;
+      this.stunResist = 6;
+      duration *= 0.5;
+    }
+    this.stunTimer = Math.max(this.stunTimer, duration);
   }
 
   /** Nombre del sprite (el troll con escudo usa el del troll normal al romperlo). */
@@ -239,8 +295,23 @@ export class Enemy {
     let yOff = 0;
     if (this.dead) {
       const k = this.deathTime / fade;
-      ctx.globalAlpha = Math.max(0, 1 - k);
-      yOff = k * 12;
+      const style = DEATH[this.type];
+      if (style === 'stone') {
+        // De piedra un instante y luego se desmorona
+        if (k > 0.55) ctx.globalAlpha = Math.max(0, 1 - (k - 0.55) / 0.45);
+        yOff = k > 0.55 ? (k - 0.55) * 60 : 0;
+      } else if (style === 'tumble' || style === 'fly') {
+        const px = this.x, py = this.y + 20;
+        ctx.translate(style === 'fly' ? k * 90 : k * 14, style === 'fly' ? -Math.sin(k * 2.6) * 90 : 0);
+        ctx.translate(px, py); ctx.rotate(style === 'fly' ? k * 9 : Math.min(1.5, k * 3.4)); ctx.translate(-px, -py);
+        ctx.globalAlpha = Math.max(0, 1 - Math.max(0, k - 0.5) * 2);
+      } else if (style === 'smoke' || style === 'petals') {
+        ctx.globalAlpha = Math.max(0, 1 - k * 1.6);
+        yOff = -k * 40;
+      } else {
+        ctx.globalAlpha = Math.max(0, 1 - k);
+        yOff = k * 46;
+      }
     }
     if (this.rising > 0) {
       yOff = this.rising * 60;
@@ -288,8 +359,11 @@ export class Enemy {
     };
 
     const tintSize = size + 40;
-    if (this.flash > 0) drawTinted(ctx, this.x, cy + yOff, tintSize, game.k, '#ffffff', 0.75, paint);
+    if (this.recoil > 0) ctx.translate(this.recoil, 0);
+    if (this.dead && DEATH[this.type] === 'stone') drawTinted(ctx, this.x, cy + yOff, tintSize, game.k, '#8b929c', 0.88, paint);
+    else if (this.flash > 0) drawTinted(ctx, this.x, cy + yOff, tintSize, game.k, '#ffffff', 0.75, paint);
     else if (this.slowTimer > 0) drawTinted(ctx, this.x, cy + yOff, tintSize, game.k, '#5ab8ff', 0.45, paint);
+    else if (this.curseTimer > 0) drawTinted(ctx, this.x, cy + yOff, tintSize, game.k, '#a04aff', 0.35, paint);
     else paint(ctx, this.x, cy + yOff);
 
     ctx.restore();
@@ -355,3 +429,5 @@ function drawBurrow(ctx, x, y, t) {
   }
   ctx.restore();
 }
+
+export const deathStyle = (type) => DEATH[type] || 'fade';

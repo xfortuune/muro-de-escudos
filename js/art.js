@@ -12,6 +12,7 @@ const cache = new Map();
 function rgb(hex) {
   let c = cache.get(hex);
   if (!c) {
+    if (hex.startsWith('rgb')) { c = hex.match(/\d+/g).slice(0, 3).map(Number); cache.set(hex, c); return c; } // color ya sombreado
     const h = hex.replace('#', '');
     const n = parseInt(h.length === 3 ? h.split('').map((x) => x + x).join('') : h, 16);
     c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];

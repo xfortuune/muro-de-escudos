@@ -22,32 +22,71 @@ Alternativas: `python -m http.server 8000` o la extensión *Live Server* de VS C
 
 | Acción | Ratón / táctil | Teclado |
 |---|---|---|
-| Recoger brasa | Clic / toque en la brasa | — |
+| Recoger brasa | Pasar el cursor o el dedo por encima | — |
 | Colocar defensor | Clic en la carta y luego en una casilla | `1`–`6` eligen carta |
+| Mejorar defensor | Cursor encima (o tocarlo) y elegir una variante | — |
+| Poder de un dios | Botón de abajo y luego carril o casilla | `Q` `W` `E` |
 | Quitar defensor | Icono de hacha y luego el defensor | — |
 | Cancelar selección | Clic derecho | `Esc` |
 | Pausa | Botón de pausa | `P` |
 | Velocidad x1 / x2 | Botón ▶▶ junto a la pausa | `F` |
 
-## Mejoras
+## Variantes de mejora
 
-Coloca **la misma carta encima** de un defensor ya plantado (pagando el coste de mejora) y sube a nivel 2:
-cambia de color, recupera toda la vida, aparece una estrella y un círculo de runas, y gana una habilidad.
+Pon el cursor sobre un defensor plantado y elige en qué se convierte. Solo se puede elegir una vez por defensor:
+cambia de aspecto, recupera toda la vida y gana la habilidad de la variante.
 
-| Defensor | Versión mejorada | Coste de mejora | Habilidad |
+| Defensor | Variante | Coste | Habilidad |
 |---|---|---|---|
-| Hoguera | Hoguera rúnica (llama azul) | 75 | 2 brasas cada 10 s; calienta hasta 3 casillas |
-| Arquero | Arquero de élite | 150 | Flechas de fuego de 25 de daño que atraviesan a 2 enemigos |
-| Muro de escudos | Muro de hierro | 100 | 1000 de vida; devuelve 5 de daño por golpe |
-| Lanzador de hachas | Berserker | 250 | 3 hachas por ráfaga cada 1,3 s |
-| Völva | Völva de la ventisca | 250 | 25 de daño; ralentiza 4 s al objetivo y a los cercanos |
-| Reno de guerra | Reno de Odín | 200 | 250 de daño; empuja y aturde 1,5 s |
-| Piedra rúnica | Piedra de Odín | 200 | +50 % de daño a los vecinos y los cura 6 PV/s |
-| Drakkar | Drakkar de guerra | 50 | 700 de vida; el defensor de encima ataca un 25 % más rápido |
-| Barril de hidromiel | — | — | No se puede mejorar (explota enseguida) |
+| Hoguera | Hoguera rúnica | 75 | Da 2 brasas cada vez y calienta hasta 3 casillas. |
+|  | Fuego de Muspel | 100 | Quema a los enemigos cercanos (18/s), también en los carriles de al lado. |
+|  | Fuego de aurora | 100 | Cura 8 de vida por segundo a las casillas vecinas. |
+| Arquero | Arquero de fuego | 150 | Sus flechas atraviesan a 2 enemigos y los dejan ardiendo 3 s. |
+|  | Cazador de Skadi | 150 | Un disparo lento de 65 de daño que a veces deja congelado al enemigo. |
+|  | Arquero de tres vientos | 175 | Dispara a la vez en su carril y en los dos de al lado. |
+| Muro de escudos | Muro de hierro | 75 | El triple de vida: 1200. |
+|  | Muro de espinas | 100 | Devuelve 14 de daño con cada mordisco que recibe. |
+|  | Muro de hielo | 100 | Ralentiza a quien lo muerde y no le afecta el frío. |
+| Lanzador de hachas | Berserker | 225 | Se vuelve loco: lanza 4 hachas en cada ráfaga. |
+|  | Jarl | 225 | Hachas pesadas de 34 de daño que empujan hacia atrás. |
+|  | Rompecráneos | 200 | Cada hacha tiene un 22 % de aturdir 1,2 s. |
+| Völva | Völva de la ventisca | 200 | La escarcha salpica: ralentiza 4 s a todos los que estén cerca. |
+|  | Völva de las maldiciones | 200 | Maldice al enemigo: recibe un 40 % más de daño durante 5 s. |
+|  | Völva de la tormenta | 225 | Un rayo que salta hasta a 3 enemigos cercanos. |
+| Reno de guerra | Reno de Odín | 125 | 250 de daño, y además empuja y aturde 1,5 s. |
+|  | Sleipnir | 125 | Embiste, da la vuelta y arrasa el carril otra vez al regresar. |
+|  | Reno de brasas | 125 | Deja un rastro de fuego que quema el carril 5 s. |
+| Piedra rúnica | Piedra de Odín | 175 | Dobla su poder: los vecinos hacen un 50 % más de daño. |
+|  | Piedra de Thor | 175 | Además lanza un rayo de 60 de daño cada 4 s al enemigo más cercano. |
+|  | Piedra de Freyja | 175 | Además da una brasa cada 11 s y cura 4/s a los vecinos. |
+| Drakkar | Drakkar de guerra | 50 | El defensor que lleva encima ataca un 25 % más rápido. |
+|  | Drakkar dragón | 75 | La cabeza de dragón escupe fuego a los enemigos cercanos (16/s). |
+| Valkiria | Valkiria del alba | 200 | Su lanza hace 34 de daño y atraviesa a 3 enemigos. |
+|  | Valkiria guardiana | 175 | Cura 10 de vida por segundo a las casillas vecinas. |
+| Skald | Skald de guerra | 175 | Tambores de batalla: los vecinos atacan un 50 % más rápido. |
+|  | Skald de las nanas | 175 | Cada 7 s duerme 2,5 s al enemigo más cercano. |
+| Trampa para osos | Trampa doble | 50 | Se vuelve a cerrar: aguanta 3 usos. |
+|  | Trampa de escarcha | 50 | Congela 4 s a todos los enemigos de alrededor. |
+| Catapulta | Catapulta titán | 250 | Rocas enormes: 115 de daño y aturden medio segundo. |
+|  | Catapulta de brea | 225 | Deja el suelo ardiendo 4 s donde cae la roca. |
 
-Las estadísticas están en `config.js`, dentro de `upgrade` de cada defensor. Para el arte de la versión mejorada,
-añade a `sprites.json` una entrada `<tipo>_mejorado` (por ejemplo `arquero_mejorado`); si no existe, se usa el dibujo de colores.
+Están en `config.js`, en `variants` de cada defensor. Los efectos (`heal`, `zap`, `scorch`, `pierce`, `curse`...) sirven
+para cualquier unidad, así que se pueden crear variantes nuevas combinándolos. Para usar un sprite propio, añade
+`<tipo>_<variante>` a `sprites.json` (por ejemplo `arquero_fuego`).
+
+## Dioses, eventos y progreso
+
+| Poder | Se consigue al superar | Efecto |
+|---|---|---|
+| Rayo de Thor | 1-3 | Elige un carril: 260 de daño a todos sus enemigos. |
+| Fuego de Loki | 2-3 | Elige una casilla: arde un área de 3x3 durante 6 s. |
+| Bendición de Freyja | 3-3 | Cura el 60 % de la vida a todos, los despierta y los descongela. |
+
+- **Eventos** (`events` de cada nivel): ventisca, noche de aurora y avalancha.
+- **Estrellas**: 3 por nivel si conservas los cinco cuervos, 2 con tres o cuatro, 1 si ganas con menos.
+- **Forja de runas**: las estrellas compran mejoras permanentes (`talents` en `config.js`) y se pueden recuperar.
+- **Modo infinito**: se abre al superar 1-3 y guarda la mejor oleada.
+- **Enciclopedia**: ficha de cada defensor, variante y enemigo descubierto.
 
 ## Estructura
 
@@ -64,14 +103,17 @@ js/
   enemies.js      clase Enemy (habilidades de cada criatura y jefe)
   projectiles.js  flechas, hachas, escarcha y cuervos de Odín
   resources.js    brasas
-  waves.js        WaveManager
+  waves.js        WaveManager y EndlessWaves (modo infinito)
   effects.js      partículas, aurora, montañas, nieve, niebla, tintes
   art.js          kit de dibujo cartoon (contorno, sombreado, ojos, squash & stretch)
   art-defenders.js / art-enemies.js  dibujos de sustitución mientras no haya sprites
   sprites.js      cargador de hojas de sprites
-  audio.js        efectos (Web Audio) y música
+  audio.js        volumen, efectos y música
+  synth.js        sonidos y música generados por código
   storage.js      guardado en localStorage
   ui.js           HUD en canvas + pantallas HTML (menú, mapa, selección, opciones...)
+tools/
+  balance.mjs     jugador simulado para medir la dificultad
 assets/
   sprites.json    definición de las hojas de sprites
   sprites/        PNG (vacío: se usan formas de color)
@@ -93,7 +135,10 @@ assets/
 | Mara | 90 | Vuela por encima de muros y defensores; solo la paran proyectiles y cuervos |
 | Lindorm | 350 | Avanza bajo tierra (inmune a proyectiles) hasta topar con un defensor |
 | Nøkk | 180 | Solo por los carriles de agua |
-| Gigante de hielo (jefe) | 5000 | Congela carriles, invoca trolls y entra en furia al 50 % |
+| Rey Troll (jefe de 2-3) | 1800 | Su pisotón aturde a los defensores cercanos; llama trolls |
+| Kraken (jefe de 3-3) | 2200 | Un tentáculo golpea a un defensor al azar; llama a los nøkk |
+| Dragón de hielo (jefe de 4-3) | 2800 | Su aliento congela y daña un carril; llama a las maras |
+| Gigante de hielo (jefe de 5-1) | 5000 | Congela carriles, invoca trolls y entra en furia al 50 % |
 
 ## Campaña
 
@@ -101,8 +146,8 @@ assets/
 |---|---|---|---|
 | Aldea (tutorial) | 1-1 a 1-3 | Trolls del bosque, trolls con escudo, nisse; **frío desde el 1-2** | Muro, Barril, Piedra rúnica |
 | Bosque oscuro | 2-1 a 2-3 | Lobos, huldra, troll de montaña; niebla | Lanzador, Völva, Drakkar |
-| Fiordo | 3-1 a 3-3 | Carriles 2 y 4 de agua, Nøkk, fossegrim, lindorm | Reno de guerra |
-| Glaciar | 4-1 a 4-3 | Mara; el frío sube el doble y caen menos brasas | — |
+| Fiordo | 3-1 a 3-3 | Carriles 2 y 4 de agua, Nøkk, fossegrim, lindorm | Reno, Valkiria, Skald |
+| Glaciar | 4-1 a 4-3 | Mara; el frío sube el doble y caen menos brasas | Trampa, Catapulta |
 | Jotunheim | 5-1 | Gigante de hielo (5000 PV, congela carriles, invoca trolls, furia al 50 %) | — |
 
 Formato de un nivel (`js/levels.js`):
@@ -150,22 +195,19 @@ los defensores, a la **derecha**. Si un archivo no existe, el juego usa la forma
 
 ## Sonido
 
-Ver `assets/sfx/LEEME.md` y `assets/music/LEEME.md`. Si falta un archivo, el juego no falla.
+Los efectos y las tres músicas se generan por código (`js/synth.js`), sin archivos. Para usar los tuyos, ponlos en
+`assets/sfx/` o `assets/music/` con los nombres de los `LEEME.md` y apúntalos en `CONFIG.audio.files`.
 
-## Ajustes de equilibrio sugeridos
+## Equilibrio
 
-Todo está en `js/config.js` y `js/levels.js`. Valores a vigilar en las pruebas:
+La dificultad se mide con un jugador simulado que usa brasas normales, reacciona tarde y no conoce las oleadas:
 
-- **Lanzador de hachas (175)**: hace el doble de daño que el arquero por 75 brasas más; puede eclipsarlo. Probar 200 brasas o 18 de daño por hacha.
-- **Völva (175)**: la ralentización es muy fuerte combinada con muros. Si domina, subir a 200 o bajar `slowDuration` a 2,5 s.
-- **Barril (300 de daño, recarga 35 s)**: mata de golpe a trolls con escudo (250). Si es demasiado seguro, 280 de daño o 40 s de recarga.
-- **Reno de guerra**: 150 por enemigo en todo el carril es mucho contra oleadas finales; quizá 120 o 150 brasas.
-- **Troll de montaña (600 PV, 40 daño/s)**: destruye un muro en 10 s. Si frustra, bajar a 30 daño/s.
-- **Huldra**: duerme 5 s cada 9 s; si resulta muy molesta, `charmDuration` 4 o `charmInterval` 12.
-- **Lindorm**: inmune a flechas bajo tierra; si llega demasiado lejos, bajar `surfaceCol` o su `speed`.
-- **Mara**: ignora muros; si pasa demasiadas veces, bajar su `hp` a 70.
-- **Costes de mejora**: entre 1,5× y 2× el coste base (hoguera 75, arquero 150...). Si mejorar sale muy a cuenta, subirlos al doble.
-- **Frío**: con 3 %/s un defensor tarda ~17 s en ir más lento y ~33 s en congelarse. En el glaciar (×2) es la mitad: si resulta agobiante, `coldMult` 1,6.
-- **Glaciar**: `skyMult` 1,6 (una brasa cada ~13 s) y `startEmbers` 75; vigilar que el arranque no sea imposible.
-- **Gigante (5000 PV)**: con una defensa media dura ~2 min. Ajustar `hp`, `freezeInterval` (15 s) y `enrageMult` (1,6).
-- **Cuervo contra el jefe**: hace 1000 de daño; si se usa para "trucar" el combate, bajarlo.
+```bash
+node tools/balance.mjs 20
+```
+
+También acepta niveles sueltos (`node tools/balance.mjs 20 4-3,5-1`), la forja (`... 20 "" estrellas`) y el modo infinito
+(`node tools/balance.mjs 4 inf`). Sin mejoras de la forja gana casi siempre hasta el fiordo y entre el 70 y el 85 % de las
+veces en los dos últimos jefes. Es una guía, no sustituye a probarlo con personas.
+
+Cada nivel se ajusta con `power` (cantidad de enemigos) y `tough` (su vida) en `js/levels.js`.

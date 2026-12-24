@@ -2,7 +2,8 @@ import { CONFIG } from './config.js';
 import { INK, ball, blob, eye, rrect, wavingFlag, laneFlag } from './art.js';
 
 const TAU = Math.PI * 2;
-const SPRITE = { arrow: 'flecha', firearrow: 'flecha_fuego', axe: 'hacha', frost: 'escarcha' };
+const SPRITE = { arrow: 'flecha', firearrow: 'flecha_fuego', icearrow: 'flecha_hielo', axe: 'hacha', frost: 'escarcha',
+  curse: 'maldicion', spark: 'rayo', spear: 'lanza' };
 
 // =====================================================================
 //  Proyectiles (flecha, hacha, escarcha)
@@ -21,7 +22,11 @@ export class Projectile {
     this.elite = !!opts.elite;
     this.pierce = opts.pierce || 1;   // cuántos enemigos puede atravesar
     this.splash = opts.splash || 0;   // radio de ralentización en área
+    this.opts = opts;
+    this.targetY = opts.targetY ?? y;  // para cambiar de carril suavemente
+    this.target = opts.target || null; // la lanza de la valkiria persigue
     this.hit = new Set();
+    this.prevX = x - 34; // el primer tramo empieza en el propio tirador
     this.t = 0;
     this.dead = false;
   }
@@ -29,6 +34,18 @@ export class Projectile {
   update(dt, game) {
     this.t += dt;
     this.x += this.cfg.speed * dt;
+    if (this.target && !this.target.dead && this.target.x > this.x) {
+      this.lane = this.target.lane;
+      const k = Math.min(1, (this.cfg.speed * dt) / Math.max(1, this.target.x - this.x));
+      this.y += (this.target.y - 24 - this.y) * k;
+    } else if (this.y !== this.targetY && !this.target) {
+      this.y += (this.targetY - this.y) * Math.min(1, dt * 9);
+    }
+    if ((this.type === 'curse' || this.type === 'spark' || this.type === 'spear') && Math.random() < 0.7) {
+      const col = { curse: '#c07aff', spark: '#fff2a0', spear: '#ffe9a0' }[this.type];
+      game.particles.add({ x: this.x - 10, y: this.y + (Math.random() - 0.5) * 8, vx: -30, vy: 0, life: 0.3,
+        size: 2.6, size2: 0.4, color: col, glow: true });
+    }
     if (this.type === 'frost' && Math.random() < 0.7) {
       game.particles.add({ x: this.x - 6, y: this.y + (Math.random() - 0.5) * 8, vx: -30, vy: 0, life: 0.35,
         size: 2.5, size2: 0.5, color: this.elite ? '#ffffff' : '#bfe9ff', glow: true });
@@ -39,26 +56,38 @@ export class Projectile {
     }
     for (const e of game.enemies) {
       if (!e.targetable || e.lane !== this.lane || this.hit.has(e)) continue;
-      if (e.x - e.halfW <= this.x && this.x <= e.x + e.halfW) {
+      // Se comprueba todo el tramo recorrido: así no atraviesa a los que están pegados
+      if (e.x - e.halfW <= this.x && this.prevX <= e.x + e.halfW) {
         this.hit.add(e);
-        e.takeDamage(this.damage, game);
+        const o = this.opts;
+        e.takeDamage(this.damage * (e.cfg.flying && o.antiAir ? o.antiAir : 1), game);
+        if (o.burn) e.applyBurn(o.burn.dps, o.burn.time);
+        if (o.curse) e.applyCurse(o.curse.mult, o.curse.time);
+        if (o.knockback) e.pushBack(o.knockback);
+        if (o.stunChance && Math.random() < o.stunChance) e.applyStun(o.stunTime);
+        if (o.chain) game.chainLightning(e, o.chain - 1, this.damage * 0.75);
         if (this.slow) {
           e.applySlow(this.slowDuration);
           game.particles.frostBurst(this.x, this.y, 10);
           if (this.splash) {
-            for (const o of game.enemies) {
-              if (o === e || o.dead) continue;
-              if (Math.hypot(o.x - e.x, (o.lane - e.lane) * CONFIG.grid.cell) <= this.splash) o.applySlow(this.slowDuration);
+            for (const n of game.enemies) {
+              if (n === e || n.dead) continue;
+              if (Math.hypot(n.x - e.x, (n.lane - e.lane) * CONFIG.grid.cell) <= this.splash) n.applySlow(this.slowDuration);
             }
             game.particles.frostBurst(this.x, this.y, 24);
           }
         } else {
-          game.particles.add({ x: this.x, y: this.y, vx: 0, vy: 0, life: 0.15, size: 8, size2: 1,
-            color: this.type === 'firearrow' ? '#ffb347' : '#fff', glow: true });
+          const col = { firearrow: '#ffb347', curse: '#c07aff', spark: '#fff2a0', icearrow: '#bfe9ff', spear: '#ffe9a0' }[this.type] || '#fff';
+          for (let i = 0; i < 5; i++) {
+            const a = Math.random() * TAU;
+            game.particles.add({ x: this.x, y: this.y, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, drag: 4, life: 0.22,
+              size: 3.4, size2: 0.5, color: col, glow: true });
+          }
         }
         if (this.hit.size >= this.pierce) { this.dead = true; return; }
       }
     }
+    this.prevX = this.x;
     if (this.x > CONFIG.canvas.width + 30) this.dead = true;
   }
 
@@ -77,13 +106,14 @@ export class Projectile {
         ctx.restore();
       }
       // falls through
+      case 'icearrow':
       case 'arrow':
         ctx.lineCap = 'round';
         ctx.strokeStyle = INK; ctx.lineWidth = 6;
         ctx.beginPath(); ctx.moveTo(x - 22, y); ctx.lineTo(x + 6, y); ctx.stroke();
         ctx.strokeStyle = '#a0703e'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(x - 22, y); ctx.lineTo(x + 6, y); ctx.stroke();
-        blob(ctx, (c) => { c.moveTo(x + 15, y); c.lineTo(x + 3, y - 6); c.lineTo(x + 3, y + 6); c.closePath(); }, '#c8d0d8', { y0: y - 6, y1: y + 6, lw: 2 });
+        blob(ctx, (c) => { c.moveTo(x + 15, y); c.lineTo(x + 3, y - 6); c.lineTo(x + 3, y + 6); c.closePath(); }, this.type === 'icearrow' ? '#8fe0ff' : '#c8d0d8', { y0: y - 6, y1: y + 6, lw: 2 });
         blob(ctx, (c) => { c.moveTo(x - 18, y); c.lineTo(x - 29, y - 7); c.lineTo(x - 24, y); c.lineTo(x - 29, y + 7); c.closePath(); }, '#e04a3a', { y0: y - 7, y1: y + 7, lw: 2 });
         break;
       case 'axe':
@@ -96,6 +126,23 @@ export class Projectile {
         ctx.beginPath(); ctx.moveTo(0, 13); ctx.lineTo(0, -12); ctx.stroke();
         blob(ctx, (c) => { c.moveTo(0, -16); c.quadraticCurveTo(17, -18, 16, -3); c.quadraticCurveTo(8, -6, 0, -5); c.closePath(); }, '#d0d8e0', { y0: -18, y1: -3, lw: 2.5 });
         break;
+      case 'spear':
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = INK; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(x - 34, y); ctx.lineTo(x + 8, y); ctx.stroke();
+        ctx.strokeStyle = '#ffe9a0'; ctx.lineWidth = 3.5; ctx.stroke();
+        blob(ctx, (c) => { c.moveTo(x + 24, y); c.lineTo(x + 6, y - 7); c.lineTo(x + 10, y); c.lineTo(x + 6, y + 7); c.closePath(); }, '#fff6d0', { y0: y - 7, y1: y + 7, lw: 2.5 });
+        break;
+      case 'curse':
+      case 'spark': {
+        ctx.globalCompositeOperation = 'lighter';
+        const c0 = this.type === 'curse' ? ['rgba(245,220,255,1)', 'rgba(190,90,255,0.9)', 'rgba(110,20,220,0)'] : ['rgba(255,255,255,1)', 'rgba(255,236,120,0.9)', 'rgba(255,190,40,0)'];
+        const g = ctx.createRadialGradient(x, y, 1, x, y, 17);
+        g.addColorStop(0, c0[0]); g.addColorStop(0.4, c0[1]); g.addColorStop(1, c0[2]);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, 17, 0, TAU); ctx.fill();
+        break;
+      }
       case 'frost': {
         ctx.globalCompositeOperation = 'lighter';
         const g = ctx.createRadialGradient(x, y, 1, x, y, 16);
@@ -206,4 +253,58 @@ export function drawRaven(ctx, x, y, t, flying, scale = 1) {
     eye(ctx, 6, -11 + b, 3.4, { lookX: 0.8, iris: '#ffd24a', pupilScale: 0.35, lw: 1.5 });
   }
   ctx.restore();
+}
+
+// =====================================================================
+//  Roca de la catapulta: vuela en parábola y golpea en área al caer
+// =====================================================================
+export class Rock {
+  constructor(x, y, target, def) {
+    this.x0 = x; this.y0 = y;
+    this.x = x; this.y = y;
+    this.dur = 0.95;
+    // Apunta un poco por delante de donde camina el enemigo
+    const lead = target.state === 'walk' ? target.cfg.speed * this.dur : 0;
+    this.x1 = target.x - lead;
+    this.lane = target.lane;
+    this.y1 = target.y + 20;
+    this.damage = def.stat('damage') * def.damageMult;
+    this.radius = def.stat('radius');
+    this.stunTime = def.stat('stunChance') ? def.stat('stunTime') : 0;
+    this.pool = def.stat('pool') || null;
+    this.poolMult = def.damageMult;
+    this.t = 0;
+    this.dead = false;
+  }
+
+  update(dt, game) {
+    this.t += dt / this.dur;
+    const k = Math.min(1, this.t);
+    this.x = this.x0 + (this.x1 - this.x0) * k;
+    this.y = this.y0 + (this.y1 - this.y0) * k - Math.sin(k * Math.PI) * 170;
+    if (this.pool && Math.random() < 0.7) game.particles.spark(this.x, this.y);
+    if (k < 1) return;
+    this.dead = true;
+    for (const e of game.enemies) {
+      if (e.dead || e.rising > 0 || e.lane !== this.lane || Math.abs(e.x - this.x) > this.radius + e.halfW * 0.5) continue;
+      e.takeDamage(this.damage, game);
+      if (this.stunTime) e.applyStun(this.stunTime);
+    }
+    if (this.pool) game.addFire(this.x, this.lane, this.radius, this.pool.dps * this.poolMult, this.pool.time);
+    game.particles.dust(this.x, this.y1, 14, '#8a7a68');
+    game.particles.splinters(this.x, this.y1 - 10, '#7b8088', 8);
+    game.addShake(4, 0.15);
+    game.audio.play('rock');
+  }
+
+  draw(ctx) {
+    ctx.fillStyle = 'rgba(20,30,50,0.25)';
+    ctx.beginPath(); ctx.ellipse(this.x, this.y1 + 14, 14, 5, 0, 0, TAU); ctx.fill();
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.t * 7);
+    ball(ctx, 0, 0, 14, 12, this.pool ? '#c4542a' : '#8b929c');
+    ball(ctx, 4, 3, 3, 2, '#5f666f', { lw: 0, hl: false });
+    ctx.restore();
+  }
 }

@@ -487,6 +487,127 @@ export function drawEnemyShape(ctx, type, x, y, t, st = {}) {
       break;
     }
 
+    // -------------------------------------------------------- REY TROLL
+    case 'reyTroll': {
+      const w = st.walking ? Math.sin(t * 2) : 0;
+      const skin = st.enraged ? '#a86a4a' : '#7f9f56', fur = '#6a4630';
+      softShadow(ctx, x, foot, 84, 14, 0.4);
+      stroke2(ctx, (c) => { c.moveTo(x + 46, y + 6); c.quadraticCurveTo(x + 86, y + 26, x + 82, y - 14 + Math.sin(t * 3) * 6); }, skin, 9);
+      ball(ctx, x + 82, y - 18 + Math.sin(t * 3) * 6, 11, 12, '#4f7a3a', { hl: false });
+      for (const [dx, s] of [[24, -1], [-22, 1]]) {
+        rrect(ctx, x + dx - 14 + w * 6 * s, y - 14, 30, 42, 12, shade(skin, -0.12));
+        ball(ctx, x + dx - 6 + w * 6 * s, y + 30, 24, 10, shade(skin, -0.2));
+      }
+      // Brazo trasero, barriga y manto de piel
+      stroke2(ctx, (c) => { c.moveTo(x + 44, y - 96); c.quadraticCurveTo(x + 76, y - 60, x + 60, y - 26); }, shade(skin, -0.15), 22);
+      ball(ctx, x + 4, y - 58, 62, 58, skin);
+      ball(ctx, x - 12, y - 42, 38, 34, shade(skin, 0.22), { lw: 0, hl: false });
+      ctx.beginPath(); ctx.arc(x - 16, y - 34, 3, 0, TAU); outline(ctx, 2.5);
+      blob(ctx, (c) => {
+        c.moveTo(x - 50, y - 104); c.quadraticCurveTo(x, y - 128, x + 60, y - 102); c.lineTo(x + 70, y - 66);
+        c.lineTo(x + 52, y - 76); c.lineTo(x + 42, y - 56); c.lineTo(x + 26, y - 78); c.lineTo(x + 8, y - 60); c.lineTo(x - 10, y - 80);
+        c.lineTo(x - 28, y - 62); c.lineTo(x - 40, y - 82); c.lineTo(x - 58, y - 70); c.closePath();
+      }, fur, { y0: y - 124, y1: y - 56 });
+      ball(ctx, x - 30, y - 92, 9, 9, '#e0b43a');
+      // Cabeza
+      const hy = y - 132 + Math.sin(t * 2) * 2;
+      for (const d of [-1, 1]) blob(ctx, (c) => { c.moveTo(x - 8 + d * 34, hy - 8); c.quadraticCurveTo(x - 8 + d * 74, hy - 26, x - 8 + d * 76, hy + 8); c.quadraticCurveTo(x - 8 + d * 52, hy + 4, x - 8 + d * 34, hy + 14); c.closePath(); }, skin, { y0: hy - 24, y1: hy + 14 });
+      ball(ctx, x - 8, hy, 42, 36, skin);
+      eye(ctx, x - 26, hy - 8, 9, { lookX: -0.6, iris: st.enraged ? '#ff3a2a' : '#e0b43a', pupilScale: 0.35, lw: 2.5 });
+      eye(ctx, x + 4, hy - 9, 8, { lookX: -0.6, iris: st.enraged ? '#ff3a2a' : '#e0b43a', pupilScale: 0.35, lw: 2.5 });
+      brow(ctx, x - 26, hy - 20, 22, 4, 6); brow(ctx, x + 4, hy - 21, 20, -4, 6);
+      openMouth(ctx, x - 14, hy + 22, 40, st.slam || st.attacking ? 22 : 9, { teeth: false });
+      for (const dx of [-32, 2]) blob(ctx, (c) => { c.moveTo(x + dx - 5, hy + 24); c.lineTo(x + dx, hy + 4); c.lineTo(x + dx + 6, hy + 24); c.closePath(); }, '#f3ecd6', { y0: hy + 4, y1: hy + 24, lw: 2.5 });
+      ball(ctx, x - 40, hy + 6, 19, 16, shade(skin, 0.1));
+      // Corona de ramas y oro
+      blob(ctx, (c) => {
+        c.moveTo(x - 44, hy - 24); c.lineTo(x - 50, hy - 56); c.lineTo(x - 30, hy - 42); c.lineTo(x - 22, hy - 68); c.lineTo(x - 8, hy - 46);
+        c.lineTo(x + 6, hy - 68); c.lineTo(x + 14, hy - 42); c.lineTo(x + 34, hy - 56); c.lineTo(x + 28, hy - 24); c.quadraticCurveTo(x - 8, hy - 36, x - 44, hy - 24); c.closePath();
+      }, '#e8b83a', { y0: hy - 68, y1: hy - 24 });
+      for (const [dx, col] of [[-28, '#c4342a'], [-8, '#4a9ae0'], [12, '#c4342a']]) ball(ctx, x + dx, hy - 37, 5, 5, col, { lw: 2.5 });
+      // Brazo con maza
+      ctx.save(); ctx.translate(x - 42, y - 90);
+      ctx.rotate((st.attacking || st.slam) ? Math.sin(t * 5) * 0.8 - 0.2 : 0.15 + Math.sin(t * 2) * 0.05);
+      stroke2(ctx, (c) => { c.moveTo(0, 0); c.quadraticCurveTo(-26, 24, -22, 52); }, skin, 24);
+      blob(ctx, (c) => { c.moveTo(-28, 56); c.quadraticCurveTo(-66, 6, -58, -36); c.quadraticCurveTo(-34, -50, -26, -18); c.lineTo(-14, 52); c.closePath(); }, '#8a5a30', { y0: -40, y1: 56 });
+      for (const [mx, my] of [[-52, -22], [-40, -34], [-48, -2], [-34, -10]]) ball(ctx, mx, my, 5, 5, '#c8d0d8', { lw: 2.5 });
+      ball(ctx, -22, 54, 16, 15, shade(skin, 0.08));
+      ctx.restore();
+      break;
+    }
+
+    // ----------------------------------------------------------- KRAKEN
+    case 'kraken': {
+      const skin = st.enraged ? '#d0403a' : '#a04a8a', belly = '#e8a8d0';
+      const s = Math.sin(t * 2);
+      ctx.fillStyle = 'rgba(230,248,255,0.55)';
+      ctx.beginPath(); ctx.ellipse(x, y + 32, 96 + s * 4, 14, 0, 0, TAU); ctx.fill();
+      // Tentáculos (los de detrás y los de delante)
+      const arm = (bx, h, dir, ph, w) => {
+        const sw = Math.sin(t * 2.4 + ph) * 14, hit = st.slam || st.attacking ? Math.sin(t * 7 + ph) * 26 : 0;
+        const tx = bx + dir * 34 + sw - hit, ty = y + 30 - h;
+        stroke2(ctx, (c) => { c.moveTo(bx, y + 34); c.quadraticCurveTo(bx + dir * 44, y - h * 0.4, tx, ty); c.quadraticCurveTo(tx - dir * 14, ty - 18, tx - dir * 22, ty - 4); }, skin, w);
+        for (let i = 1; i < 5; i++) { const k = i / 5; const px = (1 - k) * (1 - k) * bx + 2 * k * (1 - k) * (bx + dir * 44) + k * k * tx, py = (1 - k) * (1 - k) * (y + 34) + 2 * k * (1 - k) * (y - h * 0.4) + k * k * ty; ball(ctx, px - dir * w * 0.2, py, w * 0.2, w * 0.2, belly, { lw: 1.6, hl: false }); }
+      };
+      arm(x + 54, 130, 1, 0, 19); arm(x - 48, 116, -1, 1.4, 18); arm(x + 30, 92, 1, 2.6, 17);
+      // Cabeza
+      blob(ctx, (c) => {
+        c.moveTo(x - 46, y + 32); c.quadraticCurveTo(x - 66, y - 50, x - 44, y - 104);
+        c.quadraticCurveTo(x - 20, y - 162 + s * 4, x + 6, y - 168 + s * 4); c.quadraticCurveTo(x + 44, y - 152, x + 52, y - 92);
+        c.quadraticCurveTo(x + 62, y - 40, x + 50, y + 32); c.closePath();
+      }, skin, { y0: y - 168, y1: y + 32 });
+      highlight(ctx, x - 18, y - 128, 16, 9, 0.4);
+      for (const [dx, dy, r] of [[24, -120, 8], [34, -98, 5], [10, -140, 5], [38, -66, 7]]) ball(ctx, x + dx, y + dy, r, r * 0.8, shade(belly, -0.1), { lw: 0, hl: false });
+      eye(ctx, x - 26, y - 62, 17, { lookX: -0.6, iris: '#ffe36b', pupilScale: 0.35, lw: 3 });
+      eye(ctx, x + 16, y - 62, 15, { lookX: -0.6, iris: '#ffe36b', pupilScale: 0.35, lw: 3 });
+      brow(ctx, x - 26, y - 86, 34, 6, 6); brow(ctx, x + 16, y - 86, 30, -6, 6);
+      // Pico
+      blob(ctx, (c) => { c.moveTo(x - 24, y - 34); c.quadraticCurveTo(x - 6, y - 44, x + 12, y - 34); c.quadraticCurveTo(x - 2, y - 22, x - 8, y - 8 + (st.attacking ? Math.sin(t * 10) * 4 : 0)); c.quadraticCurveTo(x - 14, y - 22, x - 24, y - 34); c.closePath(); }, '#f0c040', { y0: y - 42, y1: y - 6 });
+      arm(x - 26, 74, -1, 3.2, 20); arm(x + 14, 58, 1, 4.4, 18);
+      ctx.strokeStyle = 'rgba(240,252,255,0.8)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(x, y + 34, 78 + s * 5, 10, 0, 0, TAU); ctx.stroke();
+      break;
+    }
+
+    // ------------------------------------------------- DRAGÓN DE HIELO
+    case 'dragon': {
+      const skin = st.enraged ? '#8a7ae8' : '#6ab4e4', belly = '#e8f8ff';
+      const hov = Math.sin(t * 2.2) * 5, yy = y - 14 + hov, flap = Math.sin(t * 4.4);
+      softShadow(ctx, x, foot, 82, 13, 0.35);
+      const wing = (dir, dark) => {
+        ctx.save(); ctx.translate(x + 10 + dir * 14, yy - 84); ctx.scale(dir, 1); ctx.rotate(-0.35 - flap * 0.28);
+        blob(ctx, (c) => {
+          c.moveTo(0, 0); c.quadraticCurveTo(30, -66, 92, -72); c.quadraticCurveTo(84, -46, 96, -28); c.quadraticCurveTo(72, -30, 70, -4);
+          c.quadraticCurveTo(48, -14, 42, 12); c.quadraticCurveTo(22, 4, 0, 26); c.closePath();
+        }, shade(skin, dark), { y0: -72, y1: 26 });
+        for (const [ex, ey] of [[92, -72], [96, -28], [70, -4]]) { ctx.beginPath(); ctx.moveTo(2, 4); ctx.quadraticCurveTo(ex * 0.5, ey * 0.7 - 12, ex, ey); outline(ctx, 2.5, 'rgba(20,50,90,0.55)'); }
+        ctx.restore();
+      };
+      wing(1, -0.2);
+      // Cola
+      stroke2(ctx, (c) => { c.moveTo(x + 40, yy - 22); c.quadraticCurveTo(x + 92, yy + 24, x + 104, yy - 24 + flap * 8); }, skin, 16);
+      blob(ctx, (c) => { c.moveTo(x + 94, yy - 22 + flap * 8); c.lineTo(x + 106, yy - 58 + flap * 8); c.lineTo(x + 118, yy - 20 + flap * 8); c.closePath(); }, '#dff6ff', { y0: yy - 58, y1: yy - 20 });
+      // Patas y cuerpo
+      for (const dx of [-14, 26]) { rrect(ctx, x + dx, yy + 4, 20, 30, 8, shade(skin, -0.15)); for (let i = 0; i < 3; i++) ball(ctx, x + dx + 2 + i * 7, yy + 35, 4, 4, '#ffffff', { lw: 2, hl: false }); }
+      ball(ctx, x + 10, yy - 40, 50, 46, skin);
+      blob(ctx, (c) => { c.ellipse(x - 8, yy - 34, 28, 36, 0.15, 0, TAU); }, belly, { y0: yy - 70, y1: yy, lw: 0 });
+      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x - 30, yy - 54 + i * 14); ctx.quadraticCurveTo(x - 8, yy - 48 + i * 14, x + 14, yy - 54 + i * 14); outline(ctx, 2, 'rgba(60,120,170,0.4)'); }
+      for (let i = 0; i < 4; i++) { const px = x + 18 + i * 13, py = yy - 84 + i * i * 4; blob(ctx, (c) => { c.moveTo(px - 8, py + 8); c.lineTo(px + 4, py - 18); c.lineTo(px + 10, py + 12); c.closePath(); }, '#dff6ff', { y0: py - 18, y1: py + 10, lw: 2.5 }); }
+      wing(-1, 0.06);
+      // Cuello y cabeza
+      stroke2(ctx, (c) => { c.moveTo(x - 10, yy - 72); c.quadraticCurveTo(x - 24, yy - 116, x - 46, yy - 122); }, skin, 27);
+      const hx = x - 52, hy = yy - 132, open = st.slam || st.cast || st.attacking ? 13 + Math.sin(t * 12) * 3 : 4;
+      for (const [dx, dy] of [[24, -10], [12, -18]]) blob(ctx, (c) => { c.moveTo(hx + dx - 10, hy + dy + 4); c.quadraticCurveTo(hx + dx + 14, hy + dy - 16, hx + dx + 38, hy + dy - 26); c.quadraticCurveTo(hx + dx + 26, hy + dy, hx + dx + 4, hy + dy + 10); c.closePath(); }, '#eafaff', { y0: hy + dy - 26, y1: hy + dy + 10 });
+      blob(ctx, (c) => { c.moveTo(hx + 10, hy + 14); c.lineTo(hx - 42, hy + 14 + open); c.quadraticCurveTo(hx - 30, hy + 28 + open, hx + 12, hy + 26); c.closePath(); }, shade(skin, -0.12), { y0: hy + 10, y1: hy + 34 });
+      ball(ctx, hx + 2, hy, 28, 23, skin);
+      blob(ctx, (c) => { c.moveTo(hx - 10, hy - 16); c.quadraticCurveTo(hx - 50, hy - 12, hx - 52, hy + 8); c.quadraticCurveTo(hx - 34, hy + 18, hx - 4, hy + 15); c.closePath(); }, shade(skin, 0.12), { y0: hy - 16, y1: hy + 18 });
+      for (const dx of [-44, -32, -20]) blob(ctx, (c) => { c.moveTo(hx + dx - 4, hy + 12); c.lineTo(hx + dx, hy + 22); c.lineTo(hx + dx + 4, hy + 12); c.closePath(); }, '#ffffff', { y0: hy + 12, y1: hy + 22, lw: 1.8 });
+      ball(ctx, hx - 45, hy - 3, 3, 2.5, INK, { lw: 0, hl: false });
+      eye(ctx, hx - 2, hy - 8, 9, { lookX: -0.7, iris: st.enraged ? '#ff4a6a' : '#ffe36b', pupilScale: 0.35, lw: 2.5 });
+      brow(ctx, hx - 2, hy - 20, 20, 5, 5);
+      break;
+    }
+
     default:
       ball(ctx, x, y, 28, 34, CONFIG.enemies[type]?.color || '#7d9479');
   }

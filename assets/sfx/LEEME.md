@@ -1,7 +1,7 @@
 # Efectos de sonido
 
-Coloca aquí los efectos en `.ogg` o `.mp3` (se prueba primero `.ogg`).
-Si falta alguno, el juego sigue funcionando en silencio.
+El juego ya genera todo el sonido por código. Si quieres usar archivos propios, ponlos aquí con estos nombres
+(`.ogg` o `.mp3`) y añádelos a `files` en `js/config.js` → `audio`, por ejemplo `files: ['flecha.mp3']`.
 
 | Archivo            | Cuándo suena                          |
 |--------------------|---------------------------------------|
